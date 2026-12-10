@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_profile.dart';
+import '../providers/firebase_providers.dart';
 
 class UsersRepository {
   final FirebaseFirestore _firestore;
@@ -84,5 +85,5 @@ class UsersRepository {
 }
 
 final usersRepositoryProvider = Provider<UsersRepository>((ref) {
-  return UsersRepository();
+  return UsersRepository(firestore: ref.watch(firestoreProvider));
 });

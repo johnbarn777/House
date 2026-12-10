@@ -6,6 +6,7 @@ import '../../../core/providers/houses_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/plank_container.dart';
+import '../../../core/providers/firebase_providers.dart';
 
 class HousesCard extends ConsumerWidget {
   final String userId;
@@ -48,7 +49,8 @@ class HousesCard extends ConsumerWidget {
 
     if (confirmed == true) {
       try {
-        await FirebaseFirestore.instance
+        await ref
+            .read(firestoreProvider)
             .collection('houses')
             .doc(houseId)
             .update({

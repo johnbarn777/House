@@ -1,12 +1,12 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/houses_provider.dart';
 import '../models/house_note.dart';
 import '../repositories/house_notes_repository.dart';
+import '../../../core/providers/firebase_providers.dart';
 
 final houseNotesRepositoryProvider = Provider<HouseNotesRepository>((ref) {
-  return HouseNotesRepository(FirebaseFirestore.instance);
+  return HouseNotesRepository(ref.watch(firestoreProvider));
 });
 
 final houseNotesProvider = StreamProvider<List<HouseNote>>((ref) {

@@ -7,18 +7,20 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/parchment_card.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/firebase_providers.dart';
 
-class ProfileCard extends StatefulWidget {
+class ProfileCard extends ConsumerStatefulWidget {
   final User user;
   final VoidCallback onSignOut;
 
   const ProfileCard({super.key, required this.user, required this.onSignOut});
 
   @override
-  State<ProfileCard> createState() => _ProfileCardState();
+  ConsumerState<ProfileCard> createState() => _ProfileCardState();
 }
 
-class _ProfileCardState extends State<ProfileCard> {
+class _ProfileCardState extends ConsumerState<ProfileCard> {
   final _nameController = TextEditingController();
   final _scheduleController = TextEditingController();
 
@@ -42,7 +44,8 @@ class _ProfileCardState extends State<ProfileCard> {
   Future<void> _loadProfile() async {
     setState(() => _isLoading = true);
     try {
-      final doc = await FirebaseFirestore.instance
+      final doc = await ref
+          .read(firestoreProvider)
           .collection('users')
           .doc(widget.user.uid)
           .get();
@@ -70,7 +73,8 @@ class _ProfileCardState extends State<ProfileCard> {
   Future<void> _saveProfile() async {
     setState(() => _isLoading = true);
     try {
-      await FirebaseFirestore.instance
+      await ref
+          .read(firestoreProvider)
           .collection('users')
           .doc(widget.user.uid)
           .set({
@@ -108,22 +112,23 @@ class _ProfileCardState extends State<ProfileCard> {
     if (pickedFile != null) {
       setState(() => _isLoading = true);
       try {
-        final ref = FirebaseStorage.instance
+        final photoRef = FirebaseStorage.instance
             .ref()
             .child('profile_images')
             .child('${widget.user.uid}.jpg');
 
-        await ref.putFile(
+        await photoRef.putFile(
           File(pickedFile.path),
           SettableMetadata(contentType: 'image/jpeg'),
         );
-        final url = await ref.getDownloadURL();
+        final url = await photoRef.getDownloadURL();
 
         setState(() {
           _photoURL = url;
         });
 
-        await FirebaseFirestore.instance
+        await ref
+            .read(firestoreProvider)
             .collection('users')
             .doc(widget.user.uid)
             .set({'photoURL': url}, SetOptions(merge: true));

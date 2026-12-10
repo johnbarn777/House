@@ -12,6 +12,8 @@ Future<T?> showHouseSheet<T>({
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    // Above the tab bar and + button, which live in the shell.
+    useRootNavigator: true,
     useSafeArea: true,
     showDragHandle: true,
     sheetAnimationStyle: const AnimationStyle(

@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import 'auth_repository.dart';
 import 'notification_service.dart';
+import '../providers/firebase_providers.dart';
 
 final accountServiceProvider = Provider<AccountService>((ref) {
   return AccountService(
-    firestore: FirebaseFirestore.instance,
+    firestore: ref.watch(firestoreProvider),
     storage: FirebaseStorage.instance,
     auth: ref.watch(authRepositoryProvider),
     notifications: ref.watch(notificationServiceProvider),

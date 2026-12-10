@@ -2,9 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../models/chore.dart';
+import '../../../core/providers/firebase_providers.dart';
 
 final choresRepositoryProvider = Provider<ChoresRepository>((ref) {
-  return ChoresRepository(FirebaseFirestore.instance);
+  return ChoresRepository(ref.watch(firestoreProvider));
 });
 
 class ChoresRepository {

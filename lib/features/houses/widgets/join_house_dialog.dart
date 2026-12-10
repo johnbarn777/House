@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_app/core/providers/auth_provider.dart';
+import 'package:flutter_app/core/providers/firebase_providers.dart';
 
 class JoinHouseDialog extends ConsumerStatefulWidget {
   const JoinHouseDialog({super.key});
@@ -51,7 +52,8 @@ class _JoinHouseDialogState extends ConsumerState<JoinHouseDialog> {
 
       while (!created) {
         newCode = _generateHouseCode();
-        final docRef = FirebaseFirestore.instance
+        final docRef = ref
+            .read(firestoreProvider)
             .collection('houses')
             .doc(newCode);
 
@@ -107,7 +109,8 @@ class _JoinHouseDialogState extends ConsumerState<JoinHouseDialog> {
     setState(() => _isLoading = true);
 
     try {
-      final docRef = FirebaseFirestore.instance
+      final docRef = ref
+          .read(firestoreProvider)
           .collection('houses')
           .doc(houseCode);
       final doc = await docRef.get();

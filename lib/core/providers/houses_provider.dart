@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/house.dart';
 import '../services/houses_repository.dart';
 import 'auth_provider.dart';
+import 'firebase_providers.dart';
 
 final housesRepositoryProvider = Provider<HousesRepository>((ref) {
-  return HousesRepository();
+  return HousesRepository(firestore: ref.watch(firestoreProvider));
 });
 
 final housesProvider = StreamProvider<List<House>>((ref) {

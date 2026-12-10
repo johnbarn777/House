@@ -127,6 +127,10 @@ Incentivize participation and create a positive feedback loop for household main
      flutter run -d android
      ```
 
+### Trying the app without an account
+
+Demo mode runs the app on a simulator, signed in to a sample house, with no Firebase account: `./tool/run_demo_ios.sh`. See [docs/DEMO_MODE.md](docs/DEMO_MODE.md).
+
 ### Releasing to the App Store
 
 See [docs/APP_STORE_RELEASE.md](docs/APP_STORE_RELEASE.md) for the release checklist: bundle ID, Firebase setup, rules deployment, App Store Connect details and upload steps.
