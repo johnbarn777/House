@@ -82,7 +82,7 @@ To change the mark: edit `HouseLogoPainter`, then run
 
 ### Phase 3: House
 
-**Status: done on `redesign/today-house`.** Changes from the plan below:
+**Status: done, committed as `785b63b` on `redesign/today-house`.** Changes from the plan below:
 - Section order is pinned notes, People, Shopping list, Notes, You: what everyone must know first, your own things last.
 - People counts the past 7 days rather than the calendar week, so Monday doesn't read as zero for everyone. Tapping a person opens their next chore.
 - Notes open a sheet (pin or unpin for anyone; edit and delete for the author). Notes with no title show their text as the title.
@@ -97,6 +97,18 @@ To change the mark: edit `HouseLogoPainter`, then run
 - Simplify `FridgeScreen` into a pushed inventory page. Restyle `SettingsScreen` and its cards (keep account deletion and Apple token revocation as they are).
 
 ### Phase 4: The + sheet
+
+**Status: done on `redesign/today-house`.** Changes from the plan below:
+- Options are rows that open iOS-style pull-down menus, anchored under the value they change, rather than separate pickers.
+- **Who** picks one person, you or Anyone; it starts on you. A chore saved with several people keeps them until you pick again.
+- **When** offers Today, Tomorrow, This weekend (Monday to Thursday only), Anytime and Pick a date. A chore can now be Anytime; the old editor forced a date on one-off chores. A repeating chore with no date starts today.
+- Chore ideas hide any idea that's already an open chore. Fridge suggestions are things you've bought before that aren't on the list.
+- Typing the name of something you already have ("eggs") puts the existing item back on the list instead of making a second one, and says so. Place and kind are hidden then, since they'd be ignored.
+- A new item you need to buy is saved as Out, so the Fridge page tells the truth until someone ticks it off.
+- A note is one block of text: the first line becomes its title. Pin and priority are options under it.
+- The Fridge page's own + still opens the full item form (amount, unit), for stocking up rather than shopping.
+- Removed `add_edit_chore_screen`, `add_edit_note_dialog` and the unused `house_notes_module`.
+
 - `AddSheet`: segmented Chore / Fridge / Note. One text field. Chore options are tappable rows: Repeats (none/daily/weekly/monthly, from the existing `RepeatSchedule`), Who (house members or Anyone), When (date), Points.
 - Suggestions while the field is empty: for Chore, starter ideas; for Fridge, recent shopping-list names.
 - Delete `add_edit_chore_screen` and `add_edit_note_dialog`. Editing reuses the same sheet, filled in.

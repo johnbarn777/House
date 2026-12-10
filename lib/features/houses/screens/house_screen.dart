@@ -25,7 +25,8 @@ import '../../fridge/providers/fridge_provider.dart';
 import '../../gamification/widgets/quartermaster_store_dialog.dart';
 import '../../house_notes/models/house_note.dart';
 import '../../house_notes/providers/house_notes_provider.dart';
-import '../../house_notes/widgets/add_edit_note_dialog.dart';
+import '../../add/add_model.dart';
+import '../../add/add_sheet.dart';
 import '../../today/widgets/chore_sheet.dart';
 import '../house_model.dart';
 import '../widgets/join_house_dialog.dart';
@@ -320,10 +321,7 @@ class _Notes extends ConsumerWidget {
           action: _HeaderButton(
             label: 'Add',
             tooltip: 'Add a note',
-            onTap: () => showDialog(
-              context: context,
-              builder: (_) => const AddEditNoteDialog(),
-            ),
+            onTap: () => showAddSheet(context, ref, kind: AddKind.note),
           ),
         ),
         GroupedList(
@@ -423,10 +421,7 @@ Future<void> _openNote(BuildContext context, WidgetRef ref, HouseNote note) {
                   title: 'Edit',
                   onTap: () {
                     close();
-                    showDialog(
-                      context: context,
-                      builder: (_) => AddEditNoteDialog(note: note),
-                    );
+                    showAddSheet(context, ref, note: note);
                   },
                 ),
               if (mine)

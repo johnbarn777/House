@@ -8,8 +8,8 @@ import '../../../core/theme/house_tokens.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/house_sheet.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../add/add_sheet.dart';
 import '../../chores/models/chore.dart';
-import '../../chores/screens/add_edit_chore_screen.dart';
 import '../../chores/widgets/chore_completion_dialog.dart';
 import '../chore_actions.dart';
 import '../today_model.dart';
@@ -104,11 +104,7 @@ Future<void> openChoreSheet(
     case _Skip():
       await actions.useSkip(chore);
     case _Edit():
-      await Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AddEditChoreScreen(chore: chore),
-        ),
-      );
+      await showAddSheet(context, ref, chore: chore);
     case _Delete():
       await actions.delete(chore);
   }
