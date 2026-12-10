@@ -29,7 +29,6 @@ import '../../add/add_model.dart';
 import '../../add/add_sheet.dart';
 import '../../today/widgets/chore_sheet.dart';
 import '../house_model.dart';
-import '../widgets/join_house_dialog.dart';
 
 /// Everything the house shares, in the order people reach for it: what
 /// everyone must know (pinned notes), who's doing what, what to buy, the
@@ -794,10 +793,7 @@ class _NoHouse extends StatelessWidget {
           'new house.',
       action: PillButton(
         label: 'Join or start a house',
-        onPressed: () => showDialog(
-          context: context,
-          builder: (_) => const JoinHouseDialog(),
-        ),
+        onPressed: () => context.push('/start'),
       ),
     );
   }

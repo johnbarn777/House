@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/models/house.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/providers/houses_provider.dart';
@@ -8,7 +9,6 @@ import '../../../core/theme/house_tokens.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/undo_toast.dart';
-import '../../houses/widgets/join_house_dialog.dart';
 
 /// The houses you're in. Tap one to switch to it; join another, or leave
 /// the one you're in.
@@ -96,10 +96,7 @@ class HousesCard extends ConsumerWidget {
             ListRow(
               leading: Icon(Icons.add_rounded, color: c.accent),
               title: 'Join or start a house',
-              onTap: () => showDialog(
-                context: context,
-                builder: (_) => const JoinHouseDialog(),
-              ),
+              onTap: () => context.push('/start'),
             ),
           ],
         ),

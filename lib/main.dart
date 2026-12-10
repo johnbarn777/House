@@ -19,6 +19,7 @@ import 'features/fridge/models/fridge_item.dart';
 import 'features/chores/models/chore.dart';
 import 'features/settings/screens/settings_screen.dart';
 import 'features/today/today_screen.dart';
+import 'features/onboarding/start_screen.dart';
 import 'core/models/house.dart';
 import 'core/navigation/app_shell.dart';
 import 'core/services/notification_service.dart';
@@ -40,13 +41,34 @@ void main() async {
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
+  final refresh = _RouterRefresh();
+  ref.listen(authStateProvider, (_, _) => refresh.ping());
+  ref.listen(housesProvider, (_, _) => refresh.ping());
+  ref.onDispose(refresh.dispose);
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/today',
+    refreshListenable: refresh,
+    redirect: (context, state) => appRedirect(
+      ref.read(authStateProvider),
+      ref.read(housesProvider),
+      state.uri,
+    ),
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/start',
+        builder: (context, state) =>
+            StartScreen(code: state.uri.queryParameters['code']),
+      ),
+      GoRoute(
+        path: '/join/:code',
+        redirect: (context, state) => Uri(
+          path: '/start',
+          queryParameters: {'code': state.pathParameters['code']},
+        ).toString(),
+      ),
       ShellRoute(
         builder: (context, state, child) {
           return ScaffoldWithNavBar(child: child);
@@ -91,22 +113,70 @@ final routerProvider = Provider<GoRouter>((ref) {
             AddEditFridgeItemScreen(item: state.extra as FridgeItem),
       ),
     ],
-    redirect: (context, state) {
-      final isLoggedIn = authState.value != null;
-      final isLoggingIn = state.uri.toString() == '/login';
-
-      if (authState.isLoading) return null;
-
-      if (!isLoggedIn && !isLoggingIn) return '/login';
-      if (isLoggedIn && isLoggingIn) return '/today';
-
-      return null;
-    },
-    refreshListenable: GoRouterRefreshStream(
-      ref.watch(authRepositoryProvider).authStateChanges,
-    ),
   );
 });
+
+/// Where to send someone before showing [uri]:
+/// - signed out: the sign-in screen, keeping an invite code if there is one;
+/// - signed in with no house: Start (Settings stays reachable for account
+///   deletion);
+/// - otherwise wherever they were going.
+String? appRedirect(
+  AsyncValue<User?> auth,
+  AsyncValue<List<House>> houses,
+  Uri uri,
+) {
+  if (auth.isLoading && !auth.hasValue) return null;
+  final path = uri.path;
+  final joinCode = path.startsWith('/join/')
+      ? path.substring('/join/'.length)
+      : uri.queryParameters['join'];
+
+  if (auth.value == null) {
+    if (path == '/login') return null;
+    return joinCode == null
+        ? '/login'
+        : Uri(path: '/login', queryParameters: {'join': joinCode}).toString();
+  }
+  if (path == '/login') {
+    return joinCode == null
+        ? '/today'
+        : Uri(path: '/start', queryParameters: {'code': joinCode}).toString();
+  }
+
+  final noHouse =
+      houses.hasValue && !houses.isLoading && houses.requireValue.isEmpty;
+  if (noHouse &&
+      path != '/start' &&
+      path != '/settings' &&
+      !path.startsWith('/join/')) {
+    return '/start';
+  }
+  return null;
+}
+
+/// Tells GoRouter to re-run [appRedirect]. Deferred to a microtask so the
+/// redirect never reads providers while Riverpod is still notifying, which
+/// would rebuild them twice in one frame (seen on sign-out).
+class _RouterRefresh extends ChangeNotifier {
+  bool _pending = false;
+  bool _disposed = false;
+
+  void ping() {
+    if (_pending || _disposed) return;
+    _pending = true;
+    scheduleMicrotask(() {
+      _pending = false;
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
 
 class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
@@ -203,22 +273,5 @@ class _MyAppState extends ConsumerState<MyApp> {
       themeMode: ThemeMode.light,
       routerConfig: router,
     );
-  }
-}
-
-class GoRouterRefreshStream extends ChangeNotifier {
-  GoRouterRefreshStream(Stream<dynamic> stream) {
-    notifyListeners();
-    _subscription = stream.asBroadcastStream().listen(
-      (dynamic _) => notifyListeners(),
-    );
-  }
-
-  late final StreamSubscription<dynamic> _subscription;
-
-  @override
-  void dispose() {
-    _subscription.cancel();
-    super.dispose();
   }
 }

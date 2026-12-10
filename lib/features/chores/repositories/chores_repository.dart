@@ -28,6 +28,16 @@ class ChoresRepository {
     await _firestore.collection('chores').add(chore.toMap());
   }
 
+  /// Adds several chores in one write, e.g. a new house's starter set.
+  Future<void> addChores(List<Chore> chores) async {
+    if (chores.isEmpty) return;
+    final batch = _firestore.batch();
+    for (final chore in chores) {
+      batch.set(_firestore.collection('chores').doc(), chore.toMap());
+    }
+    await batch.commit();
+  }
+
   Future<void> updateChore(Chore chore) async {
     await _firestore.collection('chores').doc(chore.id).update(chore.toMap());
   }

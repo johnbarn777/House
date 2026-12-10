@@ -1,7 +1,7 @@
 # House redesign: build plan
 
 Design: [House redesign canvas](https://claude.ai/artifact/3fDMQqFgdFfWTDh22WPefU) (4 screens; screen 3 is an interactive prototype).
-Status: plan only. Nothing below is built yet.
+Status: Phases 1–5 are built on `redesign/today-house`. Each phase below says where it stands.
 
 ## What changes
 
@@ -98,7 +98,7 @@ To change the mark: edit `HouseLogoPainter`, then run
 
 ### Phase 4: The + sheet
 
-**Status: done on `redesign/today-house`.** Changes from the plan below:
+**Status: done, committed as `b66e0b2` on `redesign/today-house`.** Changes from the plan below:
 - Options are rows that open iOS-style pull-down menus, anchored under the value they change, rather than separate pickers.
 - **Who** picks one person, you or Anyone; it starts on you. A chore saved with several people keeps them until you pick again.
 - **When** offers Today, Tomorrow, This weekend (Monday to Thursday only), Anytime and Pick a date. A chore can now be Anytime; the old editor forced a date on one-off chores. A repeating chore with no date starts today.
@@ -114,6 +114,17 @@ To change the mark: edit `HouseLogoPainter`, then run
 - Delete `add_edit_chore_screen` and `add_edit_note_dialog`. Editing reuses the same sheet, filled in.
 
 ### Phase 5: Onboarding
+
+**Status: done on `redesign/today-house`.** Changes from the plan below:
+- **Where Start lives.** `/start` is one screen with four steps: choose, Join, Start, and a ready step that shows the new code with Copy. Anyone signed in with no house is sent there; Settings stays reachable so an account can still be deleted. People who already have a house reach it from the house switcher ("Join or start a house") and from Profile and account. Both used to open the old join dialog, which is deleted.
+- **Join.** Six boxes over one hidden text field, so typing, delete and the long-press Paste menu all work. Pasting "Code: K7Q2XM" or a whole invite link keeps just the code. A full code looks the house up at once and shows its name, how many people and who, then a "Join <house>" button. A house you're already in says so and offers "Open <house>".
+- **Start.** House name (suggested as "<first name>'s place"), who lives there (Just me / 2 / 3–4 / 5+) and the kind of home (Apartment / House) pick a starter set of 7–11 repeating chores, each with a tick to leave it out. First due dates are spread over the week so a new house doesn't open with everything due today. Living alone, the chores are yours; otherwise they're open to anyone.
+- **New codes** skip 0/O and 1/I. Joining still accepts any code.
+- **Sign-in.** Navy hero with the logo, then a white panel: Continue with Apple (iOS), Continue with Google, Use email instead. The email form opens in place, with Forgot password, Create an account and the friendly error messages kept. The 1.5-second splash delay is gone.
+- **Router.** The redirect is a plain function, `appRedirect`, with unit tests. GoRouter is built once and refreshed when sign-in or the house list changes. The refresh waits for a microtask: refreshing during Riverpod's notification crashed sign-out ("rebuild multiple times in the same frame"), and `sign_out_test` now covers it.
+- **Invite links, in-app part only.** `/join/<code>` opens Join with the code filled in, and a signed-out tap keeps the code through sign-in. **Not done:** links don't open the app yet. That needs the Associated Domains entitlement for `house-backend.web.app`, an `apple-app-site-association` file served from Hosting (the `**/.*` ignore in `firebase.json` would drop `.well-known/`), a Hosting deploy, and an Android `assetlinks.json` plus intent filter. A share button on the invite sheet comes with the share package in Phase 6.
+- The Google button uses a stock "G" icon. Google's sign-in branding asks for their logo, which needs an image asset.
+
 - `/start`: you land here when you're signed in but belong to no house. Join (6 boxes, uppercase, paste works from the keyboard menu, shows the house and its members before you confirm) or Start (house size + home type → a starter chore set, all editable).
 - Move house create and join logic out of `join_house_dialog` into `HousesRepository` (`createHouse`, `joinHouse`), with tests.
 - Restyle `LoginScreen`: Apple, Google, "Use email instead". Keep password reset and the friendlier error messages.

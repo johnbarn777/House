@@ -67,7 +67,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     if (houses.isLoading || (houseId != null && chores.isLoading)) {
       body = const Center(child: CircularProgressIndicator.adaptive());
     } else if (houseId == null) {
-      body = _NoHouse(onTap: () => context.go('/house'));
+      body = _NoHouse(onTap: () => context.push('/start'));
     } else if (chores.hasError || uid == null) {
       body = _Message(
         "Couldn't load chores. Check your connection.",

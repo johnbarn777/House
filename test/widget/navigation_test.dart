@@ -139,6 +139,33 @@ void main() {
     expect(find.text('Reset password'), findsOneWidget);
     expect(find.text('Privacy policy'), findsOneWidget);
   });
+
+  testWidgets('a signed-in user with no house lands on Start', (tester) async {
+    when(
+      mockHousesRepository.getHousesForUser('me'),
+    ).thenAnswer((_) => Stream.value([]));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => Stream.value(mockUser)),
+          authRepositoryProvider.overrideWithValue(mockAuthRepository),
+          housesRepositoryProvider.overrideWithValue(mockHousesRepository),
+          notificationServiceProvider.overrideWithValue(
+            mockNotificationService,
+          ),
+          usersRepositoryProvider.overrideWithValue(mockUsersRepository),
+          currentUserProvider.overrideWith((ref) => Stream.value(profile)),
+          choresProvider.overrideWith((ref) => Stream.value([])),
+        ],
+        child: const MyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set up your house'), findsOneWidget);
+    expect(find.text('Join a house'), findsOneWidget);
+    expect(find.text('Start a new house'), findsOneWidget);
+  });
 }
 
 String _greeting() {
