@@ -43,7 +43,7 @@ class ChoresScreen extends ConsumerWidget {
                 gradient: LinearGradient(
                   colors: [
                     AppColors.backgroundParchment,
-                    const Color(0xFFE0D0B0),
+                    AppColors.backgroundParchment,
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -61,10 +61,8 @@ class ChoresScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.assignment, color: AppColors.textInk),
-                      const SizedBox(width: 8),
                       Text(
-                        'DUTY ROSTER',
+                        'Chores',
                         style: AppTextStyles.title.copyWith(fontSize: 24),
                       ),
                     ],
@@ -87,14 +85,14 @@ class ChoresScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'SHIPSHAPE',
+                                'All done',
                                 style: AppTextStyles.moduleTitle.copyWith(
                                   color: AppColors.success,
                                 ),
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'No pending duties.',
+                                'Nothing left to do.',
                                 style: AppTextStyles.body,
                               ),
                             ],
@@ -110,12 +108,7 @@ class ChoresScreen extends ConsumerWidget {
                           .toList();
 
                       return ListView(
-                        padding: const EdgeInsets.fromLTRB(
-                          16,
-                          0,
-                          16,
-                          100,
-                        ), // Bottom padding for FAB/Dock
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
                         children: [
                           if (activeChores.isNotEmpty) ...[
                             Padding(
@@ -131,7 +124,7 @@ class ChoresScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'ACTIVE ORDERS',
+                                    'To do',
                                     style: AppTextStyles.moduleTitle.copyWith(
                                       fontSize: 16,
                                       color: AppColors.accentRed,
@@ -165,7 +158,7 @@ class ChoresScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'COMPLETED LOGS',
+                                    'Done',
                                     style: AppTextStyles.moduleTitle.copyWith(
                                       fontSize: 16,
                                       color: AppColors.textParchment,
@@ -194,7 +187,7 @@ class ChoresScreen extends ConsumerWidget {
                     ),
                     error: (error, stack) => Center(
                       child: Text(
-                        'LOG ERROR: $error',
+                        "Couldn't load chores. Check your connection.",
                         style: AppTextStyles.error,
                       ),
                     ),
@@ -204,18 +197,6 @@ class ChoresScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 100.0),
-        child: FloatingActionButton(
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AddEditChoreScreen()),
-            );
-          },
-          backgroundColor: AppColors.primarySea,
-          child: const Icon(Icons.add, color: AppColors.secondaryGold),
-        ),
       ),
     );
   }
@@ -243,7 +224,7 @@ class ChoresScreen extends ConsumerWidget {
       onVeto: canVeto
           ? () => _confirmAndUse(
               context,
-              title: 'Play a Veto Card?',
+              title: 'Use a Pass?',
               message: 'You will be removed from "${chore.title}".',
               action: () => ref
                   .read(choreControllerProvider.notifier)
@@ -253,7 +234,7 @@ class ChoresScreen extends ConsumerWidget {
       onSkip: canSkip
           ? () => _confirmAndUse(
               context,
-              title: 'Take Shore Leave?',
+              title: 'Use a Skip?',
               message:
                   'This occurrence of "${chore.title}" will be skipped to the next date.',
               action: () => ref
@@ -277,7 +258,7 @@ class ChoresScreen extends ConsumerWidget {
           builder: (ctx) => AlertDialog(
             backgroundColor: AppColors.backgroundParchment,
             title: Text(
-              'ABORT MISSION?',
+              'Delete this chore?',
               style: AppTextStyles.cardTitle.copyWith(color: AppColors.textInk),
             ),
             content: Text(
@@ -287,12 +268,12 @@ class ChoresScreen extends ConsumerWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: Text('BELAY THAT', style: AppTextStyles.button),
+                child: Text('Cancel', style: AppTextStyles.button),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
                 child: Text(
-                  'SCUTTLE',
+                  'Delete',
                   style: AppTextStyles.button.copyWith(color: AppColors.error),
                 ),
               ),
@@ -366,11 +347,11 @@ class ChoresScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('CANCEL', style: AppTextStyles.button),
+            child: Text('Cancel', style: AppTextStyles.button),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('USE IT', style: AppTextStyles.button),
+            child: Text('Use it', style: AppTextStyles.button),
           ),
         ],
       ),

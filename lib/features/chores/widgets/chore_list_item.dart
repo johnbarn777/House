@@ -38,7 +38,7 @@ class ChoreListItem extends ConsumerWidget {
         !chore.isCompleted;
     final names = ref.watch(memberNamesProvider);
     final assigneeNames = chore.assignedToIds
-        .map((id) => names[id] ?? 'Pirate')
+        .map((id) => names[id] ?? 'Housemate')
         .toList();
 
     return Padding(
@@ -54,7 +54,7 @@ class ChoreListItem extends ConsumerWidget {
                 backgroundColor: AppColors.error,
                 foregroundColor: AppColors.textLight,
                 icon: Icons.delete,
-                label: 'Scuttle',
+                label: 'Delete',
                 borderRadius: const BorderRadius.horizontal(
                   left: Radius.circular(4),
                 ),
@@ -69,15 +69,15 @@ class ChoreListItem extends ConsumerWidget {
                 onPressed: (_) => onVeto!(),
                 backgroundColor: AppColors.primarySea,
                 foregroundColor: AppColors.textLight,
-                icon: Icons.gavel,
-                label: 'Veto',
+                icon: Icons.back_hand_outlined,
+                label: 'Pass',
               ),
             if (onSkip != null && !chore.isCompleted)
               SlidableAction(
                 onPressed: (_) => onSkip!(),
                 backgroundColor: AppColors.accentGreen,
                 foregroundColor: AppColors.textInk,
-                icon: Icons.beach_access,
+                icon: Icons.skip_next_rounded,
                 label: 'Skip',
               ),
             if (onSnooze != null && !chore.isCompleted)
@@ -199,7 +199,7 @@ class ChoreListItem extends ConsumerWidget {
                           chore.completionNote!.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'LOG: "${chore.completionNote}"',
+                          'Note: "${chore.completionNote}"',
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.textParchment,
                             fontStyle: FontStyle.italic,

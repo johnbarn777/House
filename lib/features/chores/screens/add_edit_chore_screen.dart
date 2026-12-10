@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/house_members_provider.dart';
 import '../../../core/providers/houses_provider.dart';
@@ -122,8 +121,8 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Assigned crew',
-              style: GoogleFonts.nunito(
+              'Assigned to',
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textInk,
@@ -139,7 +138,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
                   label: Text(
                     (member.displayName?.isNotEmpty ?? false)
                         ? member.displayName!
-                        : 'Pirate',
+                        : 'Housemate',
                   ),
                   selected: selected,
                   onSelected: (value) => setState(() {
@@ -153,9 +152,9 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
             const SizedBox(height: 4),
             Text(
               _assignees.isEmpty
-                  ? 'Nobody assigned: open for any crew member to grab.'
-                  : 'Assigned crew get reminders on their phones.',
-              style: GoogleFonts.nunito(
+                  ? 'Nobody assigned: anyone in the house can pick it up.'
+                  : "Whoever it's assigned to gets reminders.",
+              style: TextStyle(
                 fontSize: 12,
                 color: AppColors.textParchment,
               ),
@@ -255,7 +254,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
                         _selectedDate == null
                             ? 'Select Due Date (Optional)'
                             : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
-                        style: GoogleFonts.montserrat(
+                        style: TextStyle(
                           fontSize: 16,
                           color: _selectedDate == null
                               ? AppColors.textParchment

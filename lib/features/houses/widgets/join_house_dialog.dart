@@ -169,7 +169,7 @@ class _JoinHouseDialogState extends ConsumerState<JoinHouseDialog> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _createHouse,
-                child: const Text('CREATE HOUSE'),
+                child: const Text('Start house'),
               ),
             ),
 
@@ -190,14 +190,14 @@ class _JoinHouseDialogState extends ConsumerState<JoinHouseDialog> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _joinHouse,
-                child: const Text('JOIN HOUSE'),
+                child: const Text('Join'),
               ),
             ),
 
             const SizedBox(height: 16),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('CLOSE'),
+              child: const Text('Close'),
             ),
           ],
         ),

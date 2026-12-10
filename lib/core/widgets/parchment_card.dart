@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import '../theme/house_tokens.dart';
 
+/// Legacy name for a plain surface card. Older screens still use it while
+/// they're rebuilt; new code uses [GroupedList] or a [Card].
 class ParchmentCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -19,19 +21,8 @@ class ParchmentCard extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.backgroundParchment,
-        borderRadius: BorderRadius.circular(16), // Rounded paper
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            offset: const Offset(3, 3),
-            blurRadius: 0, // Hard shadow
-          ),
-        ],
-        border: Border.all(
-          color: AppColors.textParchment.withValues(alpha: 0.5),
-          width: 2,
-        ),
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(Radii.group),
       ),
       child: child,
     );

@@ -57,7 +57,7 @@ class NoteListItem extends ConsumerWidget {
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: AppColors.backgroundParchment,
-            title: Text('Delete Note?', style: AppTextStyles.cardTitle),
+            title: Text('Delete Note?', style: AppTextStyles.moduleTitle),
             content: Text(
               'Are you sure you want to delete this note?',
               style: AppTextStyles.body,
@@ -87,7 +87,7 @@ class NoteListItem extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceWood,
+            color: AppColors.backgroundParchment,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: note.isPinned ? AppColors.primarySea : Colors.transparent,
@@ -104,7 +104,7 @@ class NoteListItem extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       note.title,
-                      style: AppTextStyles.bodyLight.copyWith(
+                      style: AppTextStyles.body.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -121,7 +121,7 @@ class NoteListItem extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(note.content, style: AppTextStyles.bodyLight),
+              Text(note.content, style: AppTextStyles.body),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

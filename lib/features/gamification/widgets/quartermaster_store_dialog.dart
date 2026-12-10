@@ -26,15 +26,15 @@ class _QuartermasterStoreDialogState
     },
     {
       'id': 'veto_card',
-      'name': 'Veto Card',
-      'emoji': '📜',
+      'name': 'Pass',
+      'emoji': '✋',
       'cost': 150,
-      'description': 'Remove yourself from a chore you were assigned.',
+      'description': 'Hand a chore you were given back to the house.',
     },
     {
       'id': 'skip_pass',
-      'name': 'Shore Leave',
-      'emoji': '🏝️',
+      'name': 'Skip',
+      'emoji': '⏭️',
       'cost': 500,
       'description': 'Skip one occurrence of a repeating chore.',
     },
@@ -50,7 +50,7 @@ class _QuartermasterStoreDialogState
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Buy $name?'),
-        content: Text('This will cost $cost Doubloons.'),
+        content: Text('This costs $cost points.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -110,7 +110,7 @@ class _QuartermasterStoreDialogState
               children: [
                 Expanded(
                   child: Text(
-                    'Quartermaster Store',
+                    'Rewards',
                     style: AppTextStyles.moduleTitle.copyWith(fontSize: 20),
                   ),
                 ),
@@ -139,7 +139,7 @@ class _QuartermasterStoreDialogState
                         children: [
                           const Text("Your Balance: "),
                           Text(
-                            "${user.doubloons} 💰",
+                            "${user.doubloons} points",
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -147,7 +147,7 @@ class _QuartermasterStoreDialogState
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Earn doubloons by completing chores. '
+                      'Earn points by finishing chores. '
                       'Swipe a chore left to use what you own.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12),

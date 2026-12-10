@@ -17,93 +17,49 @@ class SettingsScreen extends ConsumerWidget {
     final housesAsyncValue = ref.watch(housesProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundParchment,
-      body: Stack(
+      appBar: AppBar(title: const Text('Settings')),
+      body: Column(
         children: [
-          // Background Gradient
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.backgroundParchment,
-                    const Color(0xFFC0B090),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: Column(
-              children: [
-                // Header
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.map, color: AppColors.textInk),
-                      const SizedBox(width: 8),
-                      Text(
-                        'QUARTERMASTER',
-                        style: AppTextStyles.title.copyWith(
-                          fontSize: 24,
-                          letterSpacing: 2.0,
+          Expanded(
+            child: authState.when(
+              data: (user) {
+                if (user == null) {
+                  return const Center(child: Text('Not signed in'));
+                }
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                  children: [
+                    ProfileCard(
+                      user: user,
+                      onSignOut: () {
+                        ref.read(authRepositoryProvider).signOut();
+                      },
+                    ),
+                    housesAsyncValue.when(
+                      data: (houses) =>
+                          HousesCard(userId: user.uid, houses: houses),
+                      loading: () => const Center(
+                        child: CircularProgressIndicator(
                           color: AppColors.textInk,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-
-                Expanded(
-                  child: authState.when(
-                    data: (user) {
-                      if (user == null) {
-                        return const Center(child: Text('Not signed in'));
-                      }
-                      return ListView(
-                        padding: const EdgeInsets.only(bottom: 100),
-                        children: [
-                          ProfileCard(
-                            user: user,
-                            onSignOut: () {
-                              ref.read(authRepositoryProvider).signOut();
-                            },
-                          ),
-                          housesAsyncValue.when(
-                            data: (houses) =>
-                                HousesCard(userId: user.uid, houses: houses),
-                            loading: () => const Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.textInk,
-                              ),
-                            ),
-                            error: (error, stack) => Center(
-                              child: Text(
-                                "Couldn't load your ships.",
-                                style: AppTextStyles.error,
-                              ),
-                            ),
-                          ),
-                          const AccountCard(),
-                        ],
-                      );
-                    },
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.textInk,
+                      error: (error, stack) => Center(
+                        child: Text(
+                          "Couldn't load your houses.",
+                          style: AppTextStyles.error,
+                        ),
                       ),
                     ),
-                    error: (error, stack) => Center(
-                      child: Text('Error: $error', style: AppTextStyles.error),
-                    ),
-                  ),
-                ),
-              ],
+                    const AccountCard(),
+                  ],
+                );
+              },
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: AppColors.textInk),
+              ),
+              error: (error, stack) => Center(
+                child: Text('Error: $error', style: AppTextStyles.error),
+              ),
             ),
           ),
         ],

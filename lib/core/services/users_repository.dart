@@ -70,7 +70,7 @@ class UsersRepository {
     if (name != null && name.isNotEmpty) return name;
     final email = user.email;
     if (email != null && email.contains('@')) return email.split('@').first;
-    return 'Pirate';
+    return 'Housemate';
   }
 
   Future<void> updateScheduleDescription(

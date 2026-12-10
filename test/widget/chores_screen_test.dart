@@ -7,6 +7,7 @@ import 'package:flutter_app/core/providers/houses_provider.dart';
 import 'package:flutter_app/core/providers/user_provider.dart';
 import 'package:flutter_app/features/chores/models/chore.dart';
 import 'package:flutter_app/features/chores/providers/chores_provider.dart';
+import 'package:flutter_app/features/chores/screens/add_edit_chore_screen.dart';
 import 'package:flutter_app/features/chores/screens/chores_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,8 +34,8 @@ void main() {
         currentHouseIdProvider.overrideWith(() => FixedHouseIdNotifier()),
         houseMembersProvider.overrideWith(
           (ref) async => [
-            UserProfile(id: 'me', email: 'me@x.co', displayName: 'Anne'),
-            UserProfile(id: 'other', email: 'o@x.co', displayName: 'Jack'),
+            UserProfile(id: 'me', email: 'me@x.co', displayName: 'Ava'),
+            UserProfile(id: 'other', email: 'o@x.co', displayName: 'Sam'),
           ],
         ),
       ],
@@ -46,9 +47,8 @@ void main() {
     await tester.pumpWidget(buildScreen([]));
     await tester.pumpAndSettle();
 
-    expect(find.text('SHIPSHAPE'), findsOneWidget);
-    expect(find.text('No pending duties.'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('All done'), findsOneWidget);
+    expect(find.text('Nothing left to do.'), findsOneWidget);
   });
 
   testWidgets('splits active and completed chores', (tester) async {
@@ -72,31 +72,32 @@ void main() {
     await tester.pumpWidget(buildScreen(chores));
     await tester.pumpAndSettle();
 
-    expect(find.text('ACTIVE ORDERS'), findsOneWidget);
+    expect(find.text('To do'), findsOneWidget);
     expect(find.text('Clean Kitchen'), findsOneWidget);
-    expect(find.text('COMPLETED LOGS'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
     expect(find.text('Mow Lawn'), findsOneWidget);
     // Assignee badge shows the member's initial.
     expect(find.text('A'), findsOneWidget);
   });
 
-  testWidgets('FAB opens the add chore screen with crew picker', (
-    tester,
-  ) async {
+  testWidgets('add chore screen offers an assignee picker', (tester) async {
     await tester.pumpWidget(buildScreen([]));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FloatingActionButton));
+    // The + button opens this screen; push it the same way.
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute(builder: (_) => const AddEditChoreScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Add Chore'), findsOneWidget);
-    expect(find.text('Assigned crew'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Anne'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Jack'), findsOneWidget);
-    final anne = tester.widget<FilterChip>(
-      find.widgetWithText(FilterChip, 'Anne'),
+    expect(find.text('Assigned to'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Ava'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Sam'), findsOneWidget);
+    final ava = tester.widget<FilterChip>(
+      find.widgetWithText(FilterChip, 'Ava'),
     );
-    expect(anne.selected, isTrue, reason: 'creator is assigned by default');
+    expect(ava.selected, isTrue, reason: 'creator is assigned by default');
   });
 }
 

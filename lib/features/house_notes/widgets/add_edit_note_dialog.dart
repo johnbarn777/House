@@ -98,7 +98,7 @@ class _AddEditNoteDialogState extends ConsumerState<AddEditNoteDialog> {
               children: [
                 Text(
                   isEditing ? 'Edit Note' : 'New Note',
-                  style: AppTextStyles.cardTitle,
+                  style: AppTextStyles.moduleTitle,
                 ),
                 const SizedBox(height: 20),
 
@@ -108,7 +108,7 @@ class _AddEditNoteDialogState extends ConsumerState<AddEditNoteDialog> {
                   style: AppTextStyles.body,
                   decoration: InputDecoration(
                     labelText: 'Title',
-                    labelStyle: AppTextStyles.bodyLight,
+                    labelStyle: AppTextStyles.body,
                     enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: AppColors.textParchment),
                     ),
@@ -129,7 +129,7 @@ class _AddEditNoteDialogState extends ConsumerState<AddEditNoteDialog> {
                   maxLines: 3,
                   decoration: InputDecoration(
                     labelText: 'Content',
-                    labelStyle: AppTextStyles.bodyLight,
+                    labelStyle: AppTextStyles.body,
                     enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: AppColors.textParchment),
                     ),
@@ -146,11 +146,11 @@ class _AddEditNoteDialogState extends ConsumerState<AddEditNoteDialog> {
                 // Urgency Dropdown
                 DropdownButtonFormField<NoteUrgency>(
                   initialValue: _urgency,
-                  dropdownColor: AppColors.surfaceWood,
+                  dropdownColor: AppColors.backgroundParchment,
                   style: AppTextStyles.body,
                   decoration: InputDecoration(
                     labelText: 'Urgency',
-                    labelStyle: AppTextStyles.bodyLight,
+                    labelStyle: AppTextStyles.body,
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: const BorderSide(
@@ -214,7 +214,7 @@ class _AddEditNoteDialogState extends ConsumerState<AddEditNoteDialog> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: Text('Cancel', style: AppTextStyles.bodyLight),
+                      child: Text('Cancel', style: AppTextStyles.body),
                     ),
                     const SizedBox(width: 8),
                     ElevatedButton(

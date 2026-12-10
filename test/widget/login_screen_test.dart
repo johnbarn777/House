@@ -35,10 +35,10 @@ void main() {
   testWidgets('shows the login form after the splash', (tester) async {
     await pumpLogin(tester);
 
-    expect(find.text('WELCOME ABOARD!'), findsOneWidget);
-    expect(find.text('EMAIL'), findsOneWidget);
-    expect(find.text('PASSWORD'), findsOneWidget);
-    expect(find.text('BOARD SHIP'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Forgot password?'), findsOneWidget);
     expect(find.text('Sign in with Google'), findsOneWidget);
   });
@@ -46,20 +46,18 @@ void main() {
   testWidgets('toggles between log in and sign up', (tester) async {
     await pumpLogin(tester);
 
-    await tester.tap(find.text('NEW RECRUIT? SIGN UP!'));
+    await tester.tap(find.text('New here? Create an account'));
     await tester.pump();
 
-    expect(find.text('JOIN THE CREW!'), findsOneWidget);
-    expect(find.text('SIGN ARTICLES'), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
     expect(find.text('Forgot password?'), findsNothing);
   });
 
-  testWidgets('empty form shows a hint and does not call auth', (
-    tester,
-  ) async {
+  testWidgets('empty form shows a hint and does not call auth', (tester) async {
     await pumpLogin(tester);
 
-    await tester.tap(find.text('BOARD SHIP'));
+    await tester.tap(find.text('Sign in'));
     await tester.pump();
 
     expect(find.text('Enter your email and password.'), findsOneWidget);
@@ -74,7 +72,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), ' a@b.co ');
     await tester.enterText(find.byType(TextField).at(1), 'secret1');
-    await tester.tap(find.text('BOARD SHIP'));
+    await tester.tap(find.text('Sign in'));
     await tester.pump();
 
     verify(

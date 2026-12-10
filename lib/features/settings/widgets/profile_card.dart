@@ -83,7 +83,7 @@ class _ProfileCardState extends State<ProfileCard> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Crew manifest updated')));
+        ).showSnackBar(const SnackBar(content: Text('Profile saved')));
         setState(() => _isEditing = false);
       }
     } catch (e) {
@@ -148,13 +148,7 @@ class _ProfileCardState extends State<ProfileCard> {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.stars, color: AppColors.textInk),
-              const SizedBox(width: 8),
-              Text('WANTED', style: AppTextStyles.title),
-              const SizedBox(width: 8),
-              const Icon(Icons.stars, color: AppColors.textInk),
-            ],
+            children: [Text('Profile', style: AppTextStyles.moduleTitle)],
           ),
           const SizedBox(height: 24),
           GestureDetector(
@@ -199,7 +193,7 @@ class _ProfileCardState extends State<ProfileCard> {
               ),
             ),
           const SizedBox(height: 24),
-          _buildTextField(_nameController, 'Pirate Name / Alias', Icons.badge),
+          _buildTextField(_nameController, 'Name', Icons.badge),
           const SizedBox(height: 16),
           _buildTextField(
             _scheduleController,
@@ -221,7 +215,7 @@ class _ProfileCardState extends State<ProfileCard> {
                       backgroundColor: AppColors.success,
                       foregroundColor: AppColors.textLight,
                     ),
-                    child: const Text('SEAL MANIFEST'),
+                    child: const Text('Save'),
                   )
                 else
                   OutlinedButton(
@@ -230,7 +224,7 @@ class _ProfileCardState extends State<ProfileCard> {
                       foregroundColor: AppColors.textInk,
                       side: const BorderSide(color: AppColors.textInk),
                     ),
-                    child: const Text('AMEND RECORD'),
+                    child: const Text('Edit profile'),
                   ),
 
                 const SizedBox(height: 16),
@@ -238,7 +232,7 @@ class _ProfileCardState extends State<ProfileCard> {
                 TextButton(
                   onPressed: widget.onSignOut,
                   child: Text(
-                    'ABANDON SHIP (LOGOUT)',
+                    'Sign out',
                     style: AppTextStyles.button.copyWith(
                       color: AppColors.error,
                     ),

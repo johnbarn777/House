@@ -19,8 +19,8 @@ class HouseNotesModule extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceWood,
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -28,7 +28,7 @@ class HouseNotesModule extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('House Notes', style: AppTextStyles.moduleTitle),
+              Text('Notes', style: AppTextStyles.moduleTitle),
               IconButton(
                 onPressed: () {
                   showDialog(
@@ -36,9 +36,11 @@ class HouseNotesModule extends ConsumerWidget {
                     builder: (context) => const AddEditNoteDialog(),
                   );
                 },
-                icon: const Icon(Icons.add, color: AppColors.accentRed),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                tooltip: 'Add a note',
+                icon: const Icon(
+                  Icons.add_rounded,
+                  color: AppColors.primarySea,
+                ),
               ),
             ],
           ),
@@ -46,7 +48,10 @@ class HouseNotesModule extends ConsumerWidget {
           notesAsync.when(
             data: (notes) {
               if (notes.isEmpty) {
-                return Text('No notes yet.', style: AppTextStyles.bodyLight);
+                return Text(
+                  'No notes yet. Tap + to leave one.',
+                  style: AppTextStyles.caption,
+                );
               }
 
               final pinnedNotes = notes.where((n) => n.isPinned).toList();

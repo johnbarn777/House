@@ -22,6 +22,6 @@ final memberNamesProvider = Provider<Map<String, String>>((ref) {
     for (final m in members)
       m.id: (m.displayName?.trim().isNotEmpty ?? false)
           ? m.displayName!.trim()
-          : 'Pirate',
+          : 'Housemate',
   };
 });

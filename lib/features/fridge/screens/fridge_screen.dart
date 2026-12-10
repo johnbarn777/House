@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/providers/houses_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/house_text.dart';
+import '../../../core/theme/house_tokens.dart';
 import '../../../core/widgets/parchment_card.dart';
 import '../providers/fridge_provider.dart';
 import '../widgets/fridge_item_tile.dart';
@@ -38,99 +40,37 @@ class _FridgeScreenState extends ConsumerState<FridgeScreen>
     final inventory = ref.watch(inventoryProvider);
     final shoppingList = ref.watch(shoppingListProvider);
 
+    final c = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.backgroundParchment,
-      body: Stack(
-        children: [
-          // Background
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.backgroundParchment,
-                    const Color(0xFFE0D0B0),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: Column(
-              children: [
-                // Custom Tab Bar
-                Container(
-                  margin: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceWood,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: AppColors.secondaryGold,
-                      width: 2,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        offset: Offset(0, 2),
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: TabBar(
-                    controller: _tabController,
-                    indicator: BoxDecoration(
-                      borderRadius: BorderRadius.circular(2),
-                      color: AppColors.secondaryGold.withValues(alpha: 0.2),
-                      border: Border.all(color: AppColors.secondaryGold),
-                    ),
-                    labelColor: AppColors.secondaryGold,
-                    unselectedLabelColor: AppColors.textLight.withValues(
-                      alpha: 0.5,
-                    ),
-                    labelStyle: AppTextStyles.button,
-                    tabs: const [
-                      Tab(
-                        text: 'CARGO',
-                        icon: Icon(Icons.inventory_2),
-                      ), // Crate icon
-                      Tab(
-                        text: 'PROVISIONS',
-                        icon: Icon(Icons.list_alt),
-                      ), // List icon
-                    ],
-                  ),
-                ),
-
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      // Inventory Tab
-                      _buildInventoryList(houseId, inventory),
-
-                      // Shopping List Tab
-                      _buildShoppingList(houseId, shoppingList),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+      backgroundColor: c.background,
+      appBar: AppBar(
+        title: const Text('Fridge'),
+        actions: [
+          IconButton(
+            tooltip: 'Add an item',
+            icon: const Icon(Icons.add_rounded),
+            onPressed: () => context.push('/fridge/add'),
           ),
         ],
-      ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 100.0),
-        child: FloatingActionButton(
-          onPressed: () {
-            // Navigate to Add Screen
-            context.push('/fridge/add');
-          },
-          backgroundColor: AppColors.primarySea,
-          child: const Icon(Icons.add, color: AppColors.secondaryGold),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: c.accent,
+          unselectedLabelColor: c.inkSecondary,
+          indicatorColor: c.accent,
+          labelStyle: HouseText.headline,
+          unselectedLabelStyle: HouseText.headline,
+          tabs: const [
+            Tab(text: 'In stock'),
+            Tab(text: 'Shopping list'),
+          ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildInventoryList(houseId, inventory),
+          _buildShoppingList(houseId, shoppingList),
+        ],
       ),
     );
   }
@@ -153,14 +93,14 @@ class _FridgeScreenState extends ConsumerState<FridgeScreen>
             ),
             const SizedBox(height: 16),
             Text(
-              'HOLD EMPTY',
+              'Nothing in stock',
               style: AppTextStyles.moduleTitle.copyWith(
                 color: AppColors.textInk,
               ),
             ),
             Text(
-              'Stock up before we set sail!',
-              style: AppTextStyles.body.copyWith(fontStyle: FontStyle.italic),
+              'Add what you have so everyone knows.',
+              style: AppTextStyles.caption,
             ),
           ],
         ),
@@ -191,7 +131,7 @@ class _FridgeScreenState extends ConsumerState<FridgeScreen>
               SnackBar(
                 backgroundColor: AppColors.surfaceWood,
                 content: Text(
-                  'Marked ${item.name} for provisions',
+                  'Added ${item.name} to the shopping list',
                   style: AppTextStyles.body.copyWith(
                     color: AppColors.secondaryGold,
                   ),
@@ -222,7 +162,7 @@ class _FridgeScreenState extends ConsumerState<FridgeScreen>
             ),
             const SizedBox(height: 16),
             Text(
-              'WELL PROVISIONED',
+              'Nothing to buy',
               style: AppTextStyles.moduleTitle.copyWith(
                 color: AppColors.textInk,
               ),

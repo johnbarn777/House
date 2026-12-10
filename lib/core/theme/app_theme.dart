@@ -1,194 +1,241 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'app_colors.dart';
+import 'house_text.dart';
+import 'house_tokens.dart';
 
 class AppTheme {
-  static ThemeData get theme {
+  static ThemeData get light => _build(Brightness.light, HouseColors.light);
+
+  static ThemeData get dark => _build(Brightness.dark, HouseColors.dark);
+
+  /// Kept for callers that predate light/dark support.
+  static ThemeData get theme => light;
+
+  static ThemeData _build(Brightness brightness, HouseColors c) {
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: c.accent,
+          brightness: brightness,
+        ).copyWith(
+          primary: c.accent,
+          onPrimary: c.onAccent,
+          secondary: c.accent,
+          onSecondary: c.onAccent,
+          surface: c.surface,
+          onSurface: c.ink,
+          onSurfaceVariant: c.inkSecondary,
+          surfaceContainerHighest: c.surfaceSecondary,
+          outline: c.separator,
+          outlineVariant: c.separator,
+          error: c.danger,
+        );
+
+    final pill = WidgetStatePropertyAll<OutlinedBorder>(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+    );
+    const buttonSize = WidgetStatePropertyAll(Size(64, Sizes.button));
+    final buttonText = WidgetStatePropertyAll(HouseText.headline);
+
+    final field = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Radii.field),
+      borderSide: BorderSide.none,
+    );
+
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-
-      // Color Scheme
-      colorScheme: ColorScheme.light(
-        primary: AppColors.primarySea,
-        surface: AppColors.backgroundParchment,
-        onSurface: AppColors.textInk,
-        error: AppColors.accentRed,
-        secondary: AppColors.secondaryGold,
-      ),
-
-      // Scaffold
-      scaffoldBackgroundColor: AppColors.backgroundParchment,
-
-      // AppBar
-      appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: GoogleFonts.rye(
-          fontSize: 22,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textInk,
-          letterSpacing: 1.0,
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textInk),
-      ),
-
-      // Card
-      cardTheme: CardThemeData(
-        color: AppColors.backgroundParchment,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(2),
-          side: const BorderSide(
-            color: AppColors.textInk,
-            width: 1,
-            style: BorderStyle.none,
-          ),
-        ),
-        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),
-      ),
-
-      // Text Theme
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: c.background,
+      canvasColor: c.background,
+      splashFactory: InkSparkle.splashFactory,
+      extensions: [c],
       textTheme: TextTheme(
-        headlineMedium: GoogleFonts.rye(
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textInk,
+        displaySmall: HouseText.largeTitle.copyWith(color: c.ink),
+        headlineMedium: HouseText.largeTitle.copyWith(color: c.ink),
+        headlineSmall: HouseText.title.copyWith(color: c.ink),
+        titleLarge: HouseText.title2.copyWith(color: c.ink),
+        titleMedium: HouseText.headline.copyWith(color: c.ink),
+        titleSmall: HouseText.subhead.copyWith(
+          color: c.ink,
+          fontWeight: FontWeight.w600,
         ),
-        titleLarge: GoogleFonts.rye(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textInk,
-        ),
-        titleMedium: GoogleFonts.rye(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textInk,
-        ),
-        bodyLarge: GoogleFonts.crimsonText(
-          // Crimson Text for body
-          fontSize: 18,
-          fontWeight: FontWeight.w400,
-          color: AppColors.textInk,
-        ),
-        bodyMedium: GoogleFonts.crimsonText(
-          fontSize: 16,
-          fontWeight: FontWeight.w400,
-          color: AppColors.textInk,
-        ),
-        bodySmall: GoogleFonts.crimsonText(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: AppColors.textParchment,
-        ),
-        labelLarge: GoogleFonts.rye(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textInk,
+        bodyLarge: HouseText.body.copyWith(color: c.ink),
+        bodyMedium: HouseText.subhead.copyWith(color: c.ink),
+        bodySmall: HouseText.footnote.copyWith(color: c.inkSecondary),
+        labelLarge: HouseText.headline.copyWith(color: c.ink),
+        labelMedium: HouseText.footnote.copyWith(color: c.inkSecondary),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        foregroundColor: c.ink,
+        titleTextStyle: HouseText.headline.copyWith(color: c.ink),
+        iconTheme: IconThemeData(color: c.accent),
+      ),
+      cardTheme: CardThemeData(
+        color: c.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.group),
         ),
       ),
-
-      // Input Decoration
+      dividerTheme: DividerThemeData(
+        color: c.separator,
+        thickness: 1,
+        space: 1,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: c.accent,
+        textColor: c.ink,
+        minVerticalPadding: 10,
+        titleTextStyle: HouseText.body.copyWith(color: c.ink),
+        subtitleTextStyle: HouseText.footnote.copyWith(color: c.inkSecondary),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.backgroundParchment,
+        fillColor: c.surfaceSecondary,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: AppColors.textInk),
+        border: field,
+        enabledBorder: field,
+        focusedBorder: field.copyWith(
+          borderSide: BorderSide(color: c.accent, width: 2),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: AppColors.textInk),
+        errorBorder: field.copyWith(
+          borderSide: BorderSide(color: c.danger, width: 2),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: AppColors.primarySea, width: 2),
+        focusedErrorBorder: field.copyWith(
+          borderSide: BorderSide(color: c.danger, width: 2),
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: AppColors.accentRed, width: 2),
-        ),
-        labelStyle: GoogleFonts.crimsonText(
-          fontSize: 16,
-          color: AppColors.textParchment,
-        ),
-        hintStyle: GoogleFonts.crimsonText(
-          fontSize: 16,
-          color: AppColors.textParchment.withValues(alpha: 0.5),
+        labelStyle: HouseText.subhead.copyWith(color: c.inkSecondary),
+        floatingLabelStyle: HouseText.footnote.copyWith(color: c.accent),
+        hintStyle: HouseText.body.copyWith(color: c.inkSecondary),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: buttonSize,
+          shape: pill,
+          textStyle: buttonText,
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.disabled)
+                ? c.accent.withValues(alpha: 0.3)
+                : c.accent,
+          ),
+          foregroundColor: WidgetStatePropertyAll(c.onAccent),
         ),
       ),
-
-      // Elevated Button
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primarySea,
-          foregroundColor: AppColors.secondaryGold,
-          elevation: 4,
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          textStyle: GoogleFonts.rye(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.0,
+        style: ButtonStyle(
+          minimumSize: buttonSize,
+          shape: pill,
+          textStyle: buttonText,
+          elevation: const WidgetStatePropertyAll(0),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.disabled)
+                ? c.accent.withValues(alpha: 0.3)
+                : c.accent,
+          ),
+          foregroundColor: WidgetStatePropertyAll(c.onAccent),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: buttonSize,
+          shape: pill,
+          textStyle: buttonText,
+          foregroundColor: WidgetStatePropertyAll(c.accent),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: c.separator, width: 1.5),
           ),
         ),
       ),
-
-      // Text Button
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.textInk,
-          textStyle: GoogleFonts.rye(fontSize: 14, fontWeight: FontWeight.bold),
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size(Sizes.minTouch, Sizes.minTouch),
+          ),
+          textStyle: buttonText,
+          foregroundColor: WidgetStatePropertyAll(c.accent),
         ),
       ),
-
-      // Floating Action Button
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.accentRed,
-        foregroundColor: AppColors.textLight,
-        elevation: 8,
-        shape: CircleBorder(),
-      ),
-
-      // Bottom Navigation Bar
-      bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surfaceWood,
-        selectedItemColor: AppColors.secondaryGold,
-        unselectedItemColor: AppColors.textLight.withValues(alpha: 0.6),
-        type: BottomNavigationBarType.fixed,
-        elevation: 8,
-        selectedLabelStyle: GoogleFonts.rye(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-        unselectedLabelStyle: GoogleFonts.rye(
-          fontSize: 12,
-          fontWeight: FontWeight.normal,
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size(Sizes.minTouch, Sizes.minTouch),
+          ),
+          foregroundColor: WidgetStatePropertyAll(c.accent),
         ),
       ),
-
-      // Dialog
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: c.accent,
+        foregroundColor: c.onAccent,
+        elevation: 4,
+        shape: const CircleBorder(),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: const CircleBorder(),
+        side: BorderSide(color: c.inkTertiary, width: 1.5),
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accent : null,
+        ),
+        checkColor: WidgetStatePropertyAll(c.onAccent),
+      ),
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accent : null,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: c.surfaceSecondary,
+        selectedColor: c.accentSoft,
+        side: BorderSide.none,
+        labelStyle: HouseText.subhead.copyWith(color: c.ink),
+        shape: const StadiumBorder(),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF1C1C1E),
+        contentTextStyle: HouseText.subhead.copyWith(color: Colors.white),
+        actionTextColor: const Color(0xFF7FD3D9),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        insetPadding: const EdgeInsets.fromLTRB(24, 0, 24, 104),
+      ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.backgroundParchment,
-        elevation: 10,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-          side: const BorderSide(color: AppColors.textInk, width: 1),
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        titleTextStyle: HouseText.headline.copyWith(color: c.ink),
+        contentTextStyle: HouseText.subhead.copyWith(color: c.ink),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: c.surface,
+        showDragHandle: true,
+        dragHandleColor: c.separator,
+        dragHandleSize: const Size(38, 5),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(Radii.sheet),
+          ),
         ),
-        titleTextStyle: GoogleFonts.rye(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textInk,
-        ),
-        contentTextStyle: GoogleFonts.crimsonText(
-          fontSize: 18,
-          fontWeight: FontWeight.w400,
-          color: AppColors.textInk,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? c.surface
+                : c.surfaceSecondary,
+          ),
+          foregroundColor: WidgetStatePropertyAll(c.ink),
+          side: const WidgetStatePropertyAll(BorderSide.none),
         ),
       ),
     );

@@ -18,10 +18,10 @@ import 'features/fridge/screens/add_edit_fridge_item_screen.dart';
 import 'features/fridge/models/fridge_item.dart';
 import 'features/chores/models/chore.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'core/models/house.dart';
+import 'core/navigation/app_shell.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
-
-import 'core/widgets/command_dock.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,11 +36,14 @@ void main() async {
   runApp(const ProviderScope(child: MyApp()));
 }
 
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
 
   return GoRouter(
-    initialLocation: '/house',
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/today',
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       ShellRoute(
@@ -49,22 +52,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         routes: [
           GoRoute(
-            path: '/house',
-            builder: (context, state) => const HouseScreen(),
-          ),
-          GoRoute(
-            path: '/chores',
+            path: '/today',
             builder: (context, state) => const ChoresScreen(),
           ),
           GoRoute(
-            path: '/fridge',
-            builder: (context, state) => const FridgeScreen(),
-          ),
-          GoRoute(
-            path: '/settings',
-            builder: (context, state) => const SettingsScreen(),
+            path: '/house',
+            builder: (context, state) => const HouseScreen(),
+            routes: [
+              GoRoute(
+                path: 'fridge',
+                parentNavigatorKey: _rootNavigatorKey,
+                builder: (context, state) => const FridgeScreen(),
+              ),
+            ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: '/fridge/add',
@@ -83,7 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (authState.isLoading) return null;
 
       if (!isLoggedIn && !isLoggingIn) return '/login';
-      if (isLoggedIn && isLoggingIn) return '/house';
+      if (isLoggedIn && isLoggingIn) return '/today';
 
       return null;
     },
@@ -119,7 +125,7 @@ class _MyAppState extends ConsumerState<MyApp> {
 
     notificationService.onNotificationTap.listen((_) {
       if (ref.read(authStateProvider).value != null) {
-        ref.read(routerProvider).go('/chores');
+        ref.read(routerProvider).go('/today');
       }
     });
   }
@@ -148,6 +154,18 @@ class _MyAppState extends ConsumerState<MyApp> {
       }
     });
 
+    ref.listen<AsyncValue<List<House>>>(housesProvider, (_, next) {
+      final houses = next.value;
+      if (houses == null) return;
+      final current = ref.read(currentHouseIdProvider);
+      final stillMember = houses.any((h) => h.id == current);
+      if (!stillMember) {
+        ref
+            .read(currentHouseIdProvider.notifier)
+            .setHouseId(houses.isEmpty ? null : houses.first.id);
+      }
+    });
+
     ref.listen<AsyncValue<List<Chore>>>(choresProvider, (_, next) {
       final user = ref.read(authStateProvider).value;
       final chores = next.value;
@@ -161,61 +179,13 @@ class _MyAppState extends ConsumerState<MyApp> {
     return MaterialApp.router(
       title: 'House',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.theme,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      // Older screens still use fixed light colors, so dark mode stays off
+      // until they're rebuilt (redesign Phases 2–3).
+      themeMode: ThemeMode.light,
       routerConfig: router,
     );
-  }
-}
-
-class ScaffoldWithNavBar extends StatelessWidget {
-  const ScaffoldWithNavBar({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    // Extend body behind the dock
-    return Scaffold(
-      extendBody: true,
-      body: Stack(
-        children: [
-          child,
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: CommandDock(
-              selectedIndex: _calculateSelectedIndex(context),
-              onItemSelected: (index) => _onItemTapped(index, context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  int _calculateSelectedIndex(BuildContext context) {
-    final location = GoRouterState.of(context).uri.toString();
-    if (location.startsWith('/house')) return 0;
-    if (location.startsWith('/chores')) return 1;
-    if (location.startsWith('/fridge')) return 2;
-    if (location.startsWith('/settings')) return 3;
-    return 0;
-  }
-
-  void _onItemTapped(int index, BuildContext context) {
-    switch (index) {
-      case 0:
-        context.go('/house');
-        break;
-      case 1:
-        context.go('/chores');
-        break;
-      case 2:
-        context.go('/fridge');
-        break;
-      case 3:
-        context.go('/settings');
-        break;
-    }
   }
 }
 

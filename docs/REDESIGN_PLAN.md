@@ -1,0 +1,108 @@
+# House redesign: build plan
+
+Design: [House redesign canvas](https://claude.ai/artifact/3fDMQqFgdFfWTDh22WPefU) (4 screens; screen 3 is an interactive prototype).
+Status: plan only. Nothing below is built yet.
+
+## What changes
+
+| | Today | After the redesign |
+|---|---|---|
+| Tabs | House, Chores, Fridge, Settings (`CommandDock`) | **Today** and **House**, plus a separate **+** button |
+| First thing you see | House dashboard: ship health, captain, leaderboard | One **Up next** card for *your* most urgent chore, with Done and Later |
+| Chores | Full list screen, with completion and snooze in dialogs | Today shows yours. Tapping a chore opens a sheet with Done, Snooze, Pass and Skip |
+| Fridge | Its own tab, an inventory screen | The shopping list sits on House. The full inventory is one tap deeper. Items about to expire show up on Today |
+| Notes | A module on the House screen | Pinned note at the top of House, the rest listed below it |
+| Rewards | Quartermaster dialog, doubloons, XP | Points button on Today opens a Rewards sheet |
+| Settings | A tab | Reached from the bottom of House |
+| Adding things | A separate screen or dialog for each kind | One **+** sheet: Chore / Fridge / Note |
+| Notification tap | Goes to `/chores` | Opens that chore's sheet. Notifications get Done / Snooze / Pass buttons |
+| Theme | Pirate (parchment, wood, gold, pirate copy) | Plain iOS-style look: system font, grouped cards, one teal accent. **No pirate theme** |
+
+## Decisions I made (change any of them)
+
+1. **The data model mostly stays.** No migration. The UI stops reading the pirate-only fields (`House.captainId`, `bilgeRatId`, `activeEvent`, `WeekCycle`, ship health). They stay in Firestore and get removed later.
+2. **One currency, called points.** `doubloons` stays the spendable balance, shown as "points". The weekly ranking on House is computed from chores completed this week (`completedBy`, `completedAt`). `lifetimePoints` is no longer shown.
+3. **Each chore has its own points.** Add `Chore.points` (int, default 10). It replaces the fixed `chorePoints` / `choreDoubloons` constants. Old chores read as 10.
+4. **The store items keep their IDs and get plain names.** `veto_card` → **Pass** (hand this chore back to the house). `skip_pass` → **Skip** (skip this occurrence of a repeating chore). The prototype's multi-day **Time off** is a new feature and comes later (Phase 7b).
+5. **The house you picked is remembered.** Store `lastHouseId` on the user profile. Today the app always falls back to the first house, so this is a bug fix too.
+6. **No automatic clipboard reading.** On iOS 16+, reading the clipboard pops a permission prompt, which is the opposite of easy. Joining works through an invite link (deep link) or by typing or pasting the code into the field.
+7. **Notification buttons open the app.** Done, Snooze and Pass bring the app forward and then make the change. That way Firestore writes never run from a background isolate.
+8. **Built on Material widgets, styled like iOS.** Cupertino widgets only where they feel more native (segmented control, date picker). The system font: SF on iOS, Roboto on Android. `google_fonts` is dropped unless something else still uses it.
+9. **Branch off `release/app-store-prep`.** It is one commit ahead of `main` and holds the App Store fixes. New branch: `redesign/today-house`.
+
+## Phases
+
+Each phase builds, passes its tests and runs on its own.
+
+### Phase 1: Foundation (theme, shell, removing pirate)
+
+**Status: done on `redesign/today-house`, not yet committed.** Changes from the plan below:
+- `ParchmentCard`, `PlankContainer` and `NeonButton` are kept, restyled as plain cards and a pill button, until the screens that use them are rebuilt. The rest of the old widgets are deleted.
+- Today still shows the old chores list, restyled. Phase 2 replaces it.
+- Dark mode is defined but stays off (`ThemeMode.light`) until the older screens stop using fixed light colors.
+- `/start` moves to Phase 5. A user with no house sees a "Join or start a house" message on House.
+- `flutter build ios --simulator` fails on Xcode 27 (Flutter.framework architectures). `xcodebuild` on `ios/Runner.xcworkspace` builds fine.
+- `design-system/MASTER.md`: tokens from the canvas. CLAUDE.md requires this file and it doesn't exist yet.
+- Rewrite `lib/core/theme/` with light and **dark** tokens: background `#F2F2F7`/`#000000`, surface `#FFFFFF`/`#1C1C1E`, ink, secondary text, teal accent `#0A6E78`, hero `#0F2A33`, overdue `#7A2410`, points gold, pinned-note tint. Text styles: large title 32, title 26, headline 17 semibold, body 17, subhead 15, footnote 13. Radii: card 18, hero 26, sheet 32.
+- New shared widgets in `lib/core/widgets/`: `GroupedList` + `ListRow`, `SectionHeader`, `PillButton`, `Avatar`, `PointsPill`, `AppSheet` (drag handle, safe area), `UndoToast` (4 s, with undo).
+- Delete: `command_dock`, `parchment_card`, `plank_container`, `glass_container`, `neon_button`, `doubloon_counter`, `leaderboard_card`, `ship_health_service`.
+- New `ScaffoldWithNavBar`: 2 tabs plus the floating + button. Routes: `/today`, `/house`, `/house/fridge`, `/settings`, `/start`.
+- Remove pirate copy everywhere (about 30 files in `lib/` mention it). `memberNamesProvider` falls back to "Housemate" instead of "Pirate".
+
+### Phase 2: Today
+- `todayProvider`: a pure function from (my chores, now, done state) to `{hero, heroKind: next|overdue|clear, alsoToday, thisWeek, earnedToday}`. Unit-tested.
+- `TodayScreen`: header (house switcher, points pill, date, greeting), hero card, *Also today*, *This week*, *Around the house* (chores completed by others in the last 24 h plus new notes).
+- `ChoreSheet` (route `/today?chore=<id>`): Done · +N / Undo, snooze chips (1 hour, Tonight, Tomorrow, Pick a date…), Pass, Skip (repeating chores only), an optional photo or note on completion. Reuses the logic in the existing dialogs. The dialogs themselves are deleted.
+- Add `Chore.points`. `ChoreController.completeChore` awards `chore.points`.
+- The "All done" card: what you earned today, the next chore, and a link to Rewards if you can afford something.
+
+### Phase 3: House
+- `HouseScreen`, rewritten: house name and member count, invite button → `InviteSheet` (code, copy, share link), pinned note, People (weekly done count, next chore, points; sorted), Fridge shopping list (check off; "See everything" → inventory), Notes, and a *You* section (reminders, account → `/settings`).
+- `HouseSwitcherSheet`, opened from the Today header. Saves `lastHouseId`.
+- Simplify `FridgeScreen` into a pushed inventory page. Restyle `SettingsScreen` and its cards (keep account deletion and Apple token revocation as they are).
+
+### Phase 4: The + sheet
+- `AddSheet`: segmented Chore / Fridge / Note. One text field. Chore options are tappable rows: Repeats (none/daily/weekly/monthly, from the existing `RepeatSchedule`), Who (house members or Anyone), When (date), Points.
+- Suggestions while the field is empty: for Chore, starter ideas; for Fridge, recent shopping-list names.
+- Delete `add_edit_chore_screen` and `add_edit_note_dialog`. Editing reuses the same sheet, filled in.
+
+### Phase 5: Onboarding
+- `/start`: you land here when you're signed in but belong to no house. Join (6 boxes, uppercase, paste works from the keyboard menu, shows the house and its members before you confirm) or Start (house size + home type → a starter chore set, all editable).
+- Move house create and join logic out of `join_house_dialog` into `HousesRepository` (`createHouse`, `joinHouse`), with tests.
+- Restyle `LoginScreen`: Apple, Google, "Use email instead". Keep password reset and the friendlier error messages.
+- Invite deep link `https://<hosting-domain>/join/<code>`. Needs Associated Domains plus an `apple-app-site-association` file on Firebase Hosting.
+
+### Phase 6: Notifications
+- Tapping goes to `/today?chore=<id>` (put the chore ID in the payload).
+- iOS notification category with Done / Snooze 1 hour / Pass, all set to open the app. Android action buttons to match.
+- Rewrite `notification_quips` in plain, short wording (e.g. "Trash goes out tonight · Due by 8 PM").
+
+### Phase 7: Rewards
+- 7a. `RewardsSheet`: balance, then Pass and Skip with buy/use buttons. Replaces `quartermaster_store_dialog`.
+- 7b (optional, new feature). **Time off**: `awayUntil` on the user profile. While you're away, your chores show for everyone, your reminders stop, and Today shows the time-off card. Needs a rules change and a new repository method.
+
+### Phase 8: Checks
+- Rewrite `navigation_test`, `chores_screen_test` → `today_screen_test`, and add `house_screen_test`, `add_sheet_test`. Keep the existing repository and unit tests passing.
+- The CLAUDE.md checklist: 44 pt touch targets, loading states for every Firestore call, contrast ≥ 4.5:1 in light **and** dark, safe areas, AnimationController transitions (sheet, toast, hero swap, check-off).
+- Run each phase in the iOS Simulator and compare it against the canvas.
+
+## Order and size
+
+| Phase | Depends on | Rough size |
+|---|---|---|
+| 1 Foundation | none | M |
+| 2 Today | 1 | L |
+| 3 House | 1 | L |
+| 4 + sheet | 1 | M |
+| 5 Onboarding | 1 | M (+ deep link setup) |
+| 6 Notifications | 2 | S–M |
+| 7a Rewards | 1 | S |
+| 7b Time off | 2, 3 | M |
+| 8 Checks | all | M |
+
+Phases 2, 3, 4, 5 and 7a can be built in parallel once Phase 1 is done, because they touch separate files.
+
+## Out of scope, worth fixing separately
+
+- **Users can write their own points.** `firestore.rules` lets a user update their own `users/{uid}` document, including `doubloons` and `inventory`, so the client can hand itself points. Awarding points and buying items should move to Cloud Functions (`functions/` still holds the old JS setup).
+- Removing the unused pirate fields from Firestore documents once the redesign ships.

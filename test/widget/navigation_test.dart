@@ -43,7 +43,7 @@ void main() {
   final profile = UserProfile(
     id: 'me',
     email: 'me@x.co',
-    displayName: 'Anne Bonny',
+    displayName: 'Ava Stone',
     doubloons: 42,
   );
 
@@ -59,9 +59,7 @@ void main() {
       mockAuthRepository.authStateChanges,
     ).thenAnswer((_) => Stream.value(mockUser));
     when(mockAuthRepository.currentUser).thenReturn(mockUser);
-    when(
-      mockAuthRepository.currentAuthMethod,
-    ).thenReturn(AuthMethod.password);
+    when(mockAuthRepository.currentAuthMethod).thenReturn(AuthMethod.password);
     when(
       mockHousesRepository.getHousesForUser('me'),
     ).thenAnswer((_) => Stream.value([house]));
@@ -77,7 +75,9 @@ void main() {
     when(mockUsersRepository.ensureUserProfile(any)).thenAnswer((_) async {});
   });
 
-  testWidgets('signed-in user can move between all tabs', (tester) async {
+  testWidgets('signed-in user can move between Today, House and Settings', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -99,36 +99,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Deck (house) tab
-    expect(find.text("CAPTAIN'S LOG"), findsOneWidget);
-    expect(
-      find.textContaining('ABC123', findRichText: true),
-      findsOneWidget,
-      reason: 'house code shown',
-    );
-    await tester.scrollUntilVisible(
-      find.text('THE CREW'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.widgetWithText(Chip, 'Anne Bonny'), findsOneWidget);
+    // Today tab is the start screen.
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('All done'), findsOneWidget);
     verify(mockUsersRepository.ensureUserProfile(mockUser)).called(1);
     verify(mockNotificationService.requestPermissions()).called(1);
 
-    // Duties (chores) tab
-    await tester.tap(find.text('DUTIES'));
+    // House tab: name, code, people.
+    await tester.tap(find.text('House'));
     await tester.pumpAndSettle();
-    expect(find.text('SHIPSHAPE'), findsOneWidget);
+    expect(find.text('Test House'), findsOneWidget);
+    expect(find.textContaining('CODE ABC123'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ava Stone'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Ava Stone'), findsOneWidget);
 
-    // Galley (fridge) tab
-    await tester.tap(find.text('GALLEY'));
+    // Settings opens from House as a pushed page.
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('SHIPSHAPE'), findsNothing);
-
-    // Helm (settings) tab
-    await tester.tap(find.text('HELM'));
-    await tester.pumpAndSettle();
-    expect(find.text('QUARTERMASTER'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Delete account'),
       300,

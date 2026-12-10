@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -129,7 +128,7 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
             children: [
               Text(
                 label,
-                style: GoogleFonts.montserrat(
+                style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
                   color: isSelected ? Colors.white : AppColors.textInk,
@@ -138,7 +137,7 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
               if (!isCustom)
                 Text(
                   DateFormat('MMM d').format(date),
-                  style: GoogleFonts.montserrat(
+                  style: TextStyle(
                     fontSize: 10,
                     color: isSelected
                         ? Colors.white.withValues(alpha: 0.8)
@@ -169,7 +168,7 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
             children: [
               Text(
                 'Snooze Chore',
-                style: GoogleFonts.montserrat(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -180,7 +179,7 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
 
               Text(
                 'Snooze until...',
-                style: GoogleFonts.montserrat(
+                style: TextStyle(
                   color: AppColors.textParchment,
                   fontSize: 14,
                 ),
@@ -252,7 +251,7 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
                             !_isPreset(DateTime.now(), _newDueDate!))
                         ? 'Custom: ${DateFormat('MMM d, y').format(_newDueDate!)}'
                         : 'Select Custom Date...',
-                    style: GoogleFonts.montserrat(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                       color:
@@ -325,7 +324,7 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
                       'Cancel',
-                      style: GoogleFonts.montserrat(
+                      style: TextStyle(
                         color: AppColors.textParchment,
                       ),
                     ),

@@ -23,19 +23,22 @@ class HousesCard extends ConsumerWidget {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.backgroundParchment,
         title: Text(
-          'MUTINY?',
+          'Leave this house?',
           style: AppTextStyles.cardTitle.copyWith(color: AppColors.textInk),
         ),
-        content: Text('Sever ties with this crew?', style: AppTextStyles.body),
+        content: Text(
+          "You'll stop seeing its chores, notes and fridge.",
+          style: AppTextStyles.body,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('STAY', style: AppTextStyles.button),
+            child: Text('Stay', style: AppTextStyles.button),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(
-              'JUMP SHIP',
+              'Leave',
               style: AppTextStyles.button.copyWith(color: AppColors.error),
             ),
           ),
@@ -58,9 +61,9 @@ class HousesCard extends ConsumerWidget {
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error leaving ship: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Couldn't leave the house. Try again.")),
+          );
         }
       }
     }
@@ -77,14 +80,14 @@ class HousesCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'FLEET REGISTRY',
+            'Houses',
             style: AppTextStyles.cardTitle.copyWith(color: AppColors.textLight),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
           if (houses.isEmpty)
             Text(
-              'No ships in fleet.',
+              "You're not in a house yet.",
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyLight.copyWith(
                 fontStyle: FontStyle.italic,

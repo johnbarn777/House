@@ -1,62 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
+import 'house_text.dart';
 
+/// Legacy text style names that older screens still use while they're rebuilt.
+/// They now map onto the system-font type scale in [HouseText].
+/// New code must use [HouseText] with `context.colors`.
 class AppTextStyles {
-  // Headers - Carter One (Playful Cartoon Style)
-  static TextStyle get title => GoogleFonts.carterOne(
-    fontSize: 28,
-    color: AppColors.textInk,
-    letterSpacing: 1.0,
-    shadows: [
-      Shadow(
-        offset: const Offset(1, 1),
-        blurRadius: 0,
-        color: Colors.black.withValues(alpha: 0.1),
-      ),
-    ],
-  );
+  static TextStyle get title =>
+      HouseText.largeTitle.copyWith(color: AppColors.textInk);
 
-  static TextStyle get moduleTitle => GoogleFonts.carterOne(
-    fontSize: 22,
-    color: AppColors.textInk,
-    letterSpacing: 0.5,
-  );
+  static TextStyle get moduleTitle =>
+      HouseText.title2.copyWith(color: AppColors.textInk);
 
-  static TextStyle get cardTitle => GoogleFonts.carterOne(
-    fontSize: 20,
-    color: AppColors.textLight, // Usually on wood
-    shadows: [
-      const Shadow(offset: Offset(1, 1), blurRadius: 2, color: Colors.black38),
-    ],
-  );
+  /// Used on dark surfaces.
+  static TextStyle get cardTitle =>
+      HouseText.title2.copyWith(color: AppColors.textLight);
 
-  // Body - Nunito (Rounded, Friendly, Readable)
-  static TextStyle get body => GoogleFonts.nunito(
-    fontSize: 18,
-    fontWeight: FontWeight.w700, // Bold for cartoon feel
-    color: AppColors.textInk,
-  );
+  static TextStyle get body =>
+      HouseText.body.copyWith(color: AppColors.textInk);
 
-  static TextStyle get bodyLight => GoogleFonts.nunito(
-    fontSize: 18,
-    fontWeight: FontWeight.w700,
-    color: AppColors.textLight,
-  );
+  /// Used on dark surfaces.
+  static TextStyle get bodyLight =>
+      HouseText.body.copyWith(color: AppColors.textLight);
 
-  static TextStyle get caption => GoogleFonts.nunito(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    fontStyle: FontStyle.italic,
-    color: AppColors.textParchment,
-  );
+  static TextStyle get caption =>
+      HouseText.footnote.copyWith(color: AppColors.textParchment);
 
-  static TextStyle get button =>
-      GoogleFonts.carterOne(fontSize: 18, color: AppColors.textInk);
+  /// No color: buttons supply their own foreground.
+  static TextStyle get button => HouseText.headline;
 
-  static TextStyle get error => GoogleFonts.nunito(
-    fontSize: 16,
-    fontWeight: FontWeight.w800,
-    color: AppColors.error,
-  );
+  static TextStyle get error =>
+      HouseText.subhead.copyWith(color: AppColors.error);
 }

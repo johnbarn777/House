@@ -140,7 +140,7 @@ class FridgeItemTile extends ConsumerWidget {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Add to Provisions',
+                              'Add to shopping list',
                               style: AppTextStyles.button.copyWith(
                                 color: AppColors.textInk,
                               ),

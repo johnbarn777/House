@@ -53,8 +53,8 @@ class _AccountCardState extends ConsumerState<AccountCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'This permanently deletes your account, profile, doubloons and '
-              'items, and removes you from every ship. Chores and notes you '
+              'This permanently deletes your account, profile, points and '
+              'items, and removes you from every house. Chores and notes you '
               'created stay with the house. This cannot be undone.',
               style: AppTextStyles.body,
             ),
@@ -73,12 +73,12 @@ class _AccountCardState extends ConsumerState<AccountCard> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('CANCEL', style: AppTextStyles.button),
+            child: Text('Cancel', style: AppTextStyles.button),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'DELETE',
+              'Delete',
               style: AppTextStyles.button.copyWith(color: AppColors.error),
             ),
           ),

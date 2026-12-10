@@ -1,38 +1,32 @@
 import 'package:flutter/material.dart';
+import 'house_tokens.dart';
 
+/// Legacy color names that older screens still use while they're rebuilt.
+///
+/// The old pirate palette has been mapped onto neutral House tokens, keeping
+/// the old light/dark pairings so text stays readable (anything that used to
+/// sit on "wood" now sits on the dark hero color). Light mode only.
+/// New code must use `context.colors` (see design-system/MASTER.md).
 class AppColors {
-  // Cartoon Pirate Palette
-  static const primarySea = Color(0xFF0099CC); // Bright Blue Sea
-  static const secondaryGold = Color(0xFFFFCC00); // Cartoon Gold
-  static const accentRed = Color(0xFFFF5555); // Candy Red
-  static const accentGreen = Color(0xFF66BB6A); // Parrot Green
+  static const _c = HouseColors.light;
 
-  static const backgroundParchment = Color(0xFFFFF8E1); // Creamy Paper
-  static const surfaceWood = Color(0xFFA0522D); // Sienna / Milk Chocolate
-  static const surfaceWoodDark = Color(0xFF8B4513); // Saddle Brown
+  static const primarySea = Color(0xFF0A6E78);
+  static const secondaryGold = Color(0xFFE8B339);
+  static const accentRed = Color(0xFFC62828);
+  static const accentGreen = Color(0xFF2E7D32);
 
-  // Text Colors (High Contrast)
-  static const textInk = Color(
-    0xFF3E2723,
-  ); // Dark Brown (instead of harsh black)
-  static const textParchment = Color(0xFF5D4037); // Lighter Brown
-  static const textLight = Color(0xFFFFF8E1); // Cream (on dark backgrounds)
+  static const backgroundParchment = Color(0xFFF2F2F7);
+  static const surfaceWood = Color(0xFF0F2A33);
+  static const surfaceWoodDark = Color(0xFF0B1F26);
 
-  // Functional Colors
-  static const success = Color(0xFF4CAF50); // Bright Green
-  static const warning = Color(0xFFFF9800); // Bright Orange
-  static const error = Color(0xFFFF1744); // Bright Red
-  static const info = Color(0xFF29B6F6); // Sky Blue
+  static const textInk = Color(0xFF111114);
+  static const textParchment = Color(0xFF6B6B73);
+  static const textLight = Color(0xFFFFFFFF);
 
-  static const LinearGradient oceanGradient = LinearGradient(
-    colors: [primarySea, Color(0xFF006699)],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
+  static const success = Color(0xFF2E7D32);
+  static const warning = Color(0xFFB45309);
+  static const error = Color(0xFFC62828);
+  static const info = Color(0xFF0A6E78);
 
-  static const LinearGradient woodGradient = LinearGradient(
-    colors: [surfaceWood, surfaceWoodDark],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
+  static Color get surface => _c.surface;
 }
