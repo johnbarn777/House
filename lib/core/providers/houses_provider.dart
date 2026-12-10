@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/house.dart';
+import '../services/house_memory.dart';
 import '../services/houses_repository.dart';
 import 'auth_provider.dart';
 import 'firebase_providers.dart';
@@ -21,6 +22,7 @@ class CurrentHouseIdNotifier extends Notifier<String?> {
 
   void setHouseId(String? id) {
     state = id;
+    ref.read(houseMemoryProvider).remember(id);
   }
 }
 

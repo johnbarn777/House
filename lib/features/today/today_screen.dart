@@ -9,12 +9,16 @@ import '../../core/theme/house_text.dart';
 import '../../core/theme/house_tokens.dart';
 import '../../core/widgets/grouped_list.dart';
 import '../../core/widgets/house_avatar.dart';
+import '../../core/utils/reminder_text.dart';
 import '../../core/widgets/house_switcher.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/points_pill.dart';
 import '../../core/widgets/section_header.dart';
+import '../../core/widgets/undo_toast.dart';
 import '../chores/models/chore.dart';
 import '../chores/providers/chores_provider.dart';
+import '../house_notes/providers/house_notes_provider.dart';
+import '../houses/screens/house_screen.dart' show openNoteSheet;
 import '../gamification/widgets/quartermaster_store_dialog.dart';
 import 'chore_actions.dart';
 import 'today_model.dart';
@@ -32,10 +36,20 @@ void _openRewards(BuildContext context) => showDialog<void>(
 /// What you should do now: one big card for your most urgent chore, the rest
 /// of today, the week ahead and what the house has been up to.
 class TodayScreen extends ConsumerStatefulWidget {
-  const TodayScreen({this.choreId, super.key});
+  const TodayScreen({
+    this.choreId,
+    this.action = ReminderAction.open,
+    this.tapKey,
+    super.key,
+  });
 
-  /// Opens this chore's sheet once it loads (from a notification tap).
+  /// The chore a reminder pointed at. Once it loads, Today opens its sheet or
+  /// does [action] (the reminder's Done, Snooze or Pass button).
   final String? choreId;
+  final ReminderAction action;
+
+  /// Different for every tap, so the same reminder can be acted on twice.
+  final String? tapKey;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
@@ -77,7 +91,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       final list = chores.value ?? const <Chore>[];
       _maybeOpenChore(list);
       body = _TodayBody(
-        view: buildToday(chores: list, uid: uid, now: DateTime.now()),
+        view: buildToday(
+          chores: list,
+          uid: uid,
+          now: DateTime.now(),
+          notes: ref.watch(houseNotesProvider).value ?? const [],
+        ),
       );
     }
 
@@ -87,16 +106,43 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     );
   }
 
-  /// Opens the chore a notification pointed at, once, after the frame.
+  /// Handles the reminder that opened Today, once, after the frame.
   void _maybeOpenChore(List<Chore> chores) {
     final id = widget.choreId;
-    if (id == null || id == _openedChoreId) return;
+    final key = '$id ${widget.action.id} ${widget.tapKey}';
+    if (id == null || key == _openedChoreId) return;
     final match = chores.where((c) => c.id == id);
     if (match.isEmpty) return;
-    _openedChoreId = id;
+    _openedChoreId = key;
+    final chore = match.first;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) openChoreSheet(context, ref, match.first);
+      if (mounted) _actOnReminder(chore);
     });
+  }
+
+  void _actOnReminder(Chore chore) {
+    final actions = ChoreActions(context, ref);
+    if (widget.action != ReminderAction.open && chore.isCompleted) {
+      showUndoToast(context, '${chore.title} is already done');
+      return;
+    }
+    switch (widget.action) {
+      case ReminderAction.open:
+        openChoreSheet(context, ref, chore);
+      case ReminderAction.done:
+        actions.complete(chore);
+      case ReminderAction.snooze:
+        actions.snooze(chore, snoozeOptions(chore, DateTime.now()).first);
+      case ReminderAction.pass:
+        final passes =
+            ref.read(currentUserProvider).value?.inventory['veto_card'] ?? 0;
+        if (passes > 0) {
+          actions.usePass(chore);
+        } else {
+          openChoreSheet(context, ref, chore);
+          showUndoToast(context, "You don't have a Pass right now");
+        }
+    }
   }
 }
 
@@ -633,27 +679,18 @@ class _Activity extends ConsumerWidget {
               name: names[item.userId] ?? 'Housemate',
               size: 32,
             ),
-            title:
-                '${names[item.userId] ?? 'Someone'} did ${_lower(item.chore.title)}',
+            title: activityLine(item, names[item.userId] ?? 'Someone'),
             titleStyle: HouseText.subhead.copyWith(color: c.ink),
             trailing: Text(
               agoLabel(item.at, now),
               style: HouseText.footnote.copyWith(color: c.inkSecondary),
             ),
+            onTap: item.note == null
+                ? null
+                : () => openNoteSheet(context, ref, item.note!),
           ),
       ],
     );
-  }
-
-  /// "Take out the trash" reads better mid-sentence as "take out the trash".
-  /// Leaves words like "TV" alone.
-  static String _lower(String title) {
-    if (title.length < 2) return title;
-    final second = title[1];
-    if (second.toUpperCase() == second && second.toLowerCase() != second) {
-      return title;
-    }
-    return '${title[0].toLowerCase()}${title.substring(1)}';
   }
 }
 

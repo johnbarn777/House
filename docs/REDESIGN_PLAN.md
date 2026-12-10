@@ -1,7 +1,7 @@
 # House redesign: build plan
 
 Design: [House redesign canvas](https://claude.ai/artifact/3fDMQqFgdFfWTDh22WPefU) (4 screens; screen 3 is an interactive prototype).
-Status: Phases 1–5 are built on `redesign/today-house`. Each phase below says where it stands.
+Status: Phases 1–6 are built on `redesign/today-house`. Each phase below says where it stands.
 
 ## What changes
 
@@ -115,7 +115,7 @@ To change the mark: edit `HouseLogoPainter`, then run
 
 ### Phase 5: Onboarding
 
-**Status: done on `redesign/today-house`.** Changes from the plan below:
+**Status: done, committed as `fcfae82` on `redesign/today-house`.** Changes from the plan below:
 - **Where Start lives.** `/start` is one screen with four steps: choose, Join, Start, and a ready step that shows the new code with Copy. Anyone signed in with no house is sent there; Settings stays reachable so an account can still be deleted. People who already have a house reach it from the house switcher ("Join or start a house") and from Profile and account. Both used to open the old join dialog, which is deleted.
 - **Join.** Six boxes over one hidden text field, so typing, delete and the long-press Paste menu all work. Pasting "Code: K7Q2XM" or a whole invite link keeps just the code. A full code looks the house up at once and shows its name, how many people and who, then a "Join <house>" button. A house you're already in says so and offers "Open <house>".
 - **Start.** House name (suggested as "<first name>'s place"), who lives there (Just me / 2 / 3–4 / 5+) and the kind of home (Apartment / House) pick a starter set of 7–11 repeating chores, each with a tick to leave it out. First due dates are spread over the week so a new house doesn't open with everything due today. Living alone, the chores are yours; otherwise they're open to anyone.
@@ -131,6 +131,17 @@ To change the mark: edit `HouseLogoPainter`, then run
 - Invite deep link `https://<hosting-domain>/join/<code>`. Needs Associated Domains plus an `apple-app-site-association` file on Firebase Hosting.
 
 ### Phase 6: Notifications
+
+**Status: done on `redesign/today-house`.** Changes from the plan below:
+- **Buttons.** Every chore reminder has Done, Snooze 1 hour and Pass (an iOS category and matching Android actions). Each one opens the app, which goes to `/today?chore=<id>&do=<action>` and acts there. So the usual toast with Undo shows, and Firestore is only written by the app in the foreground. A chore that's already done just says so. Pass with no Passes left opens the chore instead.
+- **Wording.** `notification_quips.dart` is gone. The title is the chore's name, and the body is one plain line: "Due tomorrow by 8 PM", "Due today by 8 PM · +15 points", "Still to do today", "Due tonight · +15 points", "Overdue since yesterday". It's built in `reminder_text.dart`, with tests.
+- **Done here (moved from Phase 3):**
+  - Last house: the app reopens on the house you last opened on this device (`shared_preferences`, falling back to your first house).
+  - Share: the invite sheet and Start's ready step have a Share button. It sends "Join <house> on House… enter the code K7Q2XM." with the code last, so pasting the whole message into Join still works. There's no link in the message yet, because links don't open the app until the Phase 5 deep-link setup is done.
+  - Notes: notes housemates left in the last 24 hours show in Today's *Around the house*, and tapping one opens it.
+- The demo's "Spare key" note is now 3 hours old so *Around the house* shows one.
+- **Not checked on a device:** pressing the reminder buttons themselves. A reminder only fires at its set hour. The Today side of every button is covered by widget tests, and the plugin hands over the button id unchanged.
+
 - Tapping goes to `/today?chore=<id>` (put the chore ID in the payload).
 - iOS notification category with Done / Snooze 1 hour / Pass, all set to open the app. Android action buttons to match.
 - Rewrite `notification_quips` in plain, short wording (e.g. "Trash goes out tonight · Due by 8 PM").

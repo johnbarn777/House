@@ -48,6 +48,15 @@ void main() {
     final notes = (await db.collection('house_notes').get()).docs
         .map((d) => HouseNote.fromMap(d.data(), d.id))
         .toList();
+    expect(
+      buildToday(
+        chores: chores,
+        uid: 'demo-ava',
+        now: now,
+        notes: notes,
+      ).activity.where((a) => a.note != null),
+      hasLength(1),
+    );
     expect(notes.where((n) => n.isPinned), hasLength(1));
 
     final fridge =

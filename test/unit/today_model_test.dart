@@ -1,4 +1,5 @@
 import 'package:flutter_app/features/chores/models/chore.dart';
+import 'package:flutter_app/features/house_notes/models/house_note.dart';
 import 'package:flutter_app/features/today/today_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -168,7 +169,47 @@ void main() {
         at: now.subtract(const Duration(hours: 1)),
       ),
     ]);
-    expect(v.activity.map((a) => a.chore.id), ['late', 'early']);
+    expect(v.activity.map((a) => a.chore!.id), ['late', 'early']);
+  });
+
+  test('activity mixes in notes others left in the last day', () {
+    HouseNote note(String id, String by, Duration ago, {String title = ''}) =>
+        HouseNote(
+          id: id,
+          houseId: 'h',
+          creatorId: by,
+          title: title,
+          content: 'Body $id',
+          createdAt: now.subtract(ago),
+        );
+    final v = buildToday(
+      chores: [
+        chore(
+          'Take out the trash',
+          done: true,
+          by: sam,
+          at: now.subtract(const Duration(hours: 2)),
+        ),
+      ],
+      notes: [
+        note('key', sam, const Duration(hours: 1), title: 'Spare key'),
+        note('mine', me, const Duration(minutes: 5)),
+        note('stale', sam, const Duration(days: 3)),
+        note('body', sam, const Duration(hours: 3)),
+      ],
+      uid: me,
+      now: now,
+    );
+    expect(v.activity.map((a) => activityLine(a, 'Sam')), [
+      'Sam left a note: Spare key',
+      'Sam did take out the trash',
+      'Sam left a note: Body body',
+    ]);
+  });
+
+  test('lowerFirst leaves acronyms alone', () {
+    expect(lowerFirst('Vacuum the stairs'), 'vacuum the stairs');
+    expect(lowerFirst('TV stand'), 'TV stand');
   });
 
   group('labels', () {

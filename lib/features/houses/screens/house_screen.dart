@@ -23,6 +23,7 @@ import '../../chores/providers/chores_provider.dart';
 import '../../fridge/models/fridge_item.dart';
 import '../../fridge/providers/fridge_provider.dart';
 import '../../gamification/widgets/quartermaster_store_dialog.dart';
+import '../invite.dart';
 import '../../house_notes/models/house_note.dart';
 import '../../house_notes/providers/house_notes_provider.dart';
 import '../../add/add_model.dart';
@@ -156,7 +157,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// The house code, big enough to read across a room, with a copy button.
+/// The house code, big enough to read across a room, with Share and Copy.
 Future<void> showInviteSheet(BuildContext context, House house) {
   return showHouseSheet<void>(
     context: context,
@@ -167,7 +168,7 @@ Future<void> showInviteSheet(BuildContext context, House house) {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'They enter this code in House to join. It never changes.',
+            'They choose Join a house and enter this code. It never changes.',
             style: HouseText.subhead.copyWith(color: c.inkSecondary),
           ),
           const SizedBox(height: Space.xl),
@@ -189,9 +190,19 @@ Future<void> showInviteSheet(BuildContext context, House house) {
             ),
           ),
           const SizedBox(height: Space.xl),
+          Builder(
+            builder: (button) => PillButton(
+              label: 'Share invite',
+              icon: Icons.ios_share_rounded,
+              expand: true,
+              onPressed: () => shareInvite(button, house),
+            ),
+          ),
+          const SizedBox(height: Space.s),
           PillButton(
             label: 'Copy code',
             icon: Icons.copy_rounded,
+            style: PillStyle.tinted,
             expand: true,
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: house.id));
@@ -259,7 +270,7 @@ class _PinnedCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(Radii.group),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openNote(context, ref, note),
+          onTap: () => openNoteSheet(context, ref, note),
           child: Padding(
             padding: const EdgeInsets.all(Space.l),
             child: Row(
@@ -345,7 +356,7 @@ class _Notes extends ConsumerWidget {
                   leading: note.urgency == NoteUrgency.info
                       ? null
                       : Icon(Icons.error_outline_rounded, color: c.overdue),
-                  onTap: () => _openNote(context, ref, note),
+                  onTap: () => openNoteSheet(context, ref, note),
                 ),
           ],
         ),
@@ -355,7 +366,11 @@ class _Notes extends ConsumerWidget {
 }
 
 /// A note's own sheet: read it in full, pin it, edit or delete it.
-Future<void> _openNote(BuildContext context, WidgetRef ref, HouseNote note) {
+Future<void> openNoteSheet(
+  BuildContext context,
+  WidgetRef ref,
+  HouseNote note,
+) {
   final uid = ref.read(authStateProvider).value?.uid;
   final mine = note.creatorId == uid;
   final author = ref.read(memberNamesProvider)[note.creatorId];

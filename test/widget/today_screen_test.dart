@@ -8,6 +8,9 @@ import 'package:flutter_app/core/providers/user_provider.dart';
 import 'package:flutter_app/core/theme/app_theme.dart';
 import 'package:flutter_app/features/chores/models/chore.dart';
 import 'package:flutter_app/features/chores/providers/chores_provider.dart';
+import 'package:flutter_app/core/utils/reminder_text.dart';
+import 'package:flutter_app/features/house_notes/models/house_note.dart';
+import 'package:flutter_app/features/house_notes/providers/house_notes_provider.dart';
 import 'package:flutter_app/features/today/today_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +34,15 @@ class FakeChoreController extends ChoreController {
 
   @override
   Future<void> uncompleteChore(String choreId) async => reopened.add(choreId);
+
+  final snoozed = <String, DateTime>{};
+
+  @override
+  Future<void> snoozeChore(
+    String choreId,
+    DateTime newDueDate,
+    String reason,
+  ) async => snoozed[choreId] = newDueDate;
 }
 
 class FixedHouseIdNotifier extends CurrentHouseIdNotifier {
@@ -53,7 +65,12 @@ void main() {
     controller = FakeChoreController();
   });
 
-  Widget build(List<Chore> chores, {int points = 0}) {
+  Widget build(
+    List<Chore> chores, {
+    int points = 0,
+    List<HouseNote> notes = const [],
+    Widget home = const TodayScreen(),
+  }) {
     final me = UserProfile(
       id: 'me',
       email: 'me@x.co',
@@ -78,8 +95,9 @@ void main() {
         ),
         choresProvider.overrideWith((ref) => Stream.value(chores)),
         choreControllerProvider.overrideWith(() => controller),
+        houseNotesProvider.overrideWith((ref) => Stream.value(notes)),
       ],
-      child: MaterialApp(theme: AppTheme.light, home: const TodayScreen()),
+      child: MaterialApp(theme: AppTheme.light, home: home),
     );
   }
 
@@ -213,6 +231,7 @@ void main() {
           currentHouseIdProvider.overrideWith(FixedHouseIdNotifier.new),
           housesProvider.overrideWith((ref) => Stream.value(const [])),
           houseMembersProvider.overrideWith((ref) async => const []),
+          houseNotesProvider.overrideWith((ref) => Stream.value(const [])),
           choresProvider.overrideWith(
             (ref) => Stream.value([
               Chore(
@@ -232,5 +251,91 @@ void main() {
     );
     await settle(tester);
     expect(find.text('NOT NOW? REMIND ME'), findsOneWidget);
+  });
+
+  group('reminder buttons', () {
+    final trash = Chore(
+      id: 't',
+      houseId: 'h',
+      title: 'Take out the trash',
+      dueDate: _day(0),
+      points: 15,
+    );
+
+    testWidgets('Done completes the chore with an Undo toast', (tester) async {
+      await tester.pumpWidget(
+        build([
+          trash,
+        ], home: const TodayScreen(choreId: 't', action: ReminderAction.done)),
+      );
+      await settle(tester);
+      expect(controller.completed, ['t']);
+      expect(find.text('+15 · Take out the trash'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+    });
+
+    testWidgets('Snooze moves it an hour on', (tester) async {
+      final before = DateTime.now();
+      await tester.pumpWidget(
+        build(
+          [trash],
+          home: const TodayScreen(choreId: 't', action: ReminderAction.snooze),
+        ),
+      );
+      await settle(tester);
+      final until = controller.snoozed['t']!;
+      expect(until.difference(before).inMinutes, inInclusiveRange(59, 61));
+      expect(find.text('Snoozed for an hour'), findsOneWidget);
+    });
+
+    testWidgets('Pass with none left opens the chore instead', (tester) async {
+      await tester.pumpWidget(
+        build([
+          trash,
+        ], home: const TodayScreen(choreId: 't', action: ReminderAction.pass)),
+      );
+      await settle(tester);
+      expect(find.text("You don't have a Pass right now"), findsOneWidget);
+      expect(find.text('NOT NOW? REMIND ME'), findsOneWidget);
+    });
+
+    testWidgets('a chore that is already done is left alone', (tester) async {
+      await tester.pumpWidget(
+        build([
+          trash.copyWith(isCompleted: true, completedBy: 'sam'),
+        ], home: const TodayScreen(choreId: 't', action: ReminderAction.done)),
+      );
+      await settle(tester);
+      expect(controller.completed, isEmpty);
+      expect(find.text('Take out the trash is already done'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a new note from a housemate shows in Around the house', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      build(
+        const [],
+        notes: [
+          HouseNote(
+            id: 'n',
+            houseId: 'h',
+            creatorId: 'sam',
+            title: 'Spare key',
+            content: 'With Leo until Sunday.',
+            createdAt: DateTime.now().subtract(const Duration(hours: 1)),
+          ),
+        ],
+      ),
+    );
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Sam left a note: Spare key'),
+      200,
+    );
+    await tester.tap(find.text('Sam left a note: Spare key'));
+    await settle(tester);
+    expect(find.text('With Leo until Sunday.'), findsOneWidget);
   });
 }

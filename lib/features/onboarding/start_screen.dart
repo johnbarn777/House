@@ -15,6 +15,7 @@ import '../../core/widgets/house_logo.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/undo_toast.dart';
+import '../houses/invite.dart';
 import '../add/add_model.dart' show repeatsLabel;
 import '../chores/repositories/chores_repository.dart';
 import 'start_model.dart';
@@ -844,7 +845,7 @@ class _ReadyStep extends StatelessWidget {
     return _StepScaffold(
       title: '${house.houseName} is ready',
       subtitle:
-          'Share this code with the people you live with. They choose Join a '
+          'Send this code to the people you live with. They choose Join a '
           'house and type it in.',
       footer: PillButton(
         label: 'Go to Today',
@@ -872,16 +873,33 @@ class _ReadyStep extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: Space.l),
-                  PillButton(
-                    label: 'Copy code',
-                    icon: Icons.copy_rounded,
-                    style: PillStyle.tinted,
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: house.id));
-                      if (context.mounted) {
-                        showUndoToast(context, 'Code copied');
-                      }
-                    },
+                  Wrap(
+                    spacing: Space.s,
+                    runSpacing: Space.s,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      Builder(
+                        builder: (button) => PillButton(
+                          label: 'Share',
+                          icon: Icons.ios_share_rounded,
+                          style: PillStyle.tinted,
+                          onPressed: () => shareInvite(button, house),
+                        ),
+                      ),
+                      PillButton(
+                        label: 'Copy code',
+                        icon: Icons.copy_rounded,
+                        style: PillStyle.tinted,
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: house.id),
+                          );
+                          if (context.mounted) {
+                            showUndoToast(context, 'Code copied');
+                          }
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),

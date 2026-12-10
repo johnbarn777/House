@@ -1,4 +1,5 @@
 import '../chores/models/chore.dart';
+import '../house_notes/models/house_note.dart';
 
 /// What the big card at the top of Today is showing.
 enum HeroKind {
@@ -12,13 +13,23 @@ enum HeroKind {
   clear,
 }
 
-/// A chore that someone else in the house finished recently.
+/// Something someone else in the house did recently: finished a chore or
+/// left a note. Exactly one of [chore] and [note] is set.
 class HouseActivity {
-  const HouseActivity({required this.chore, required this.userId});
+  HouseActivity.chore(Chore this.chore)
+    : note = null,
+      userId = chore.completedBy!,
+      at = chore.completedAt!;
 
-  final Chore chore;
+  HouseActivity.note(HouseNote this.note)
+    : chore = null,
+      userId = note.creatorId,
+      at = note.createdAt;
+
+  final Chore? chore;
+  final HouseNote? note;
   final String userId;
-  DateTime get at => chore.completedAt!;
+  final DateTime at;
 }
 
 /// Everything Today shows, worked out from the house's chores. Built by
@@ -58,7 +69,8 @@ class TodayView {
   /// Points from chores you finished today.
   final int earnedToday;
 
-  /// Chores other people finished in the last 24 hours, newest first.
+  /// Chores other people finished and notes they left in the last 24
+  /// hours, newest first.
   final List<HouseActivity> activity;
 
   /// The first chore coming up after today, if any.
@@ -89,6 +101,7 @@ TodayView buildToday({
   required List<Chore> chores,
   required String uid,
   required DateTime now,
+  List<HouseNote> notes = const [],
 }) {
   final today = _day(now);
   final tomorrow = today.add(const Duration(days: 1));
@@ -165,7 +178,12 @@ TodayView buildToday({
                 c.completedAt != null &&
                 c.completedAt!.isAfter(dayAgo),
           )
-          .map((c) => HouseActivity(chore: c, userId: c.completedBy!))
+          .map(HouseActivity.chore)
+          .followedBy(
+            notes
+                .where((n) => n.creatorId != uid && n.createdAt.isAfter(dayAgo))
+                .map(HouseActivity.note),
+          )
           .toList()
         ..sort((a, b) => b.at.compareTo(a.at));
 
@@ -276,4 +294,25 @@ String agoLabel(DateTime then, DateTime now) {
   if (d.inMinutes < 60) return '${d.inMinutes}m';
   if (d.inHours < 24) return '${d.inHours}h';
   return 'Yesterday';
+}
+
+/// "Sam did take out the trash", "Priya left a note: Spare key".
+String activityLine(HouseActivity item, String name) {
+  final note = item.note;
+  if (note != null) {
+    final text = note.title.isEmpty ? note.content : note.title;
+    return '$name left a note: $text';
+  }
+  return '$name did ${lowerFirst(item.chore!.title)}';
+}
+
+/// "Take out the trash" reads better mid-sentence as "take out the trash".
+/// Leaves words like "TV" alone.
+String lowerFirst(String title) {
+  if (title.length < 2) return title;
+  final second = title[1];
+  if (second.toUpperCase() == second && second.toLowerCase() != second) {
+    return title;
+  }
+  return '${title[0].toLowerCase()}${title.substring(1)}';
 }

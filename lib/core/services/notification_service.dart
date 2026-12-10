@@ -6,7 +6,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_app/features/chores/models/chore.dart';
-import '../utils/notification_quips.dart';
+import '../utils/reminder_text.dart';
 
 final notificationServiceProvider = Provider<NotificationService>((ref) {
   return NotificationService();
@@ -49,14 +49,34 @@ int notificationIdFor(String choreId, NotificationStage stage) {
   return hash & 0x7FFFFFFF;
 }
 
+/// The iOS notification category that carries the chore buttons.
+const choreCategory = 'chore';
+
+/// The buttons on every chore reminder, in order.
+const reminderButtons = [
+  (ReminderAction.done, 'Done'),
+  (ReminderAction.snooze, 'Snooze 1 hour'),
+  (ReminderAction.pass, 'Pass'),
+];
+
 class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  final StreamController<String> _onNotificationTapController =
-      StreamController<String>.broadcast();
+  final StreamController<ReminderTap> _onNotificationTapController =
+      StreamController<ReminderTap>.broadcast();
 
-  Stream<String> get onNotificationTap => _onNotificationTapController.stream;
+  /// Taps on a reminder or on one of its Done / Snooze / Pass buttons.
+  Stream<ReminderTap> get onNotificationTap =>
+      _onNotificationTapController.stream;
+
+  void _handleResponse(NotificationResponse response) {
+    final choreId = response.payload;
+    if (choreId == null || choreId.isEmpty) return;
+    _onNotificationTapController.add(
+      ReminderTap(choreId, ReminderAction.fromId(response.actionId)),
+    );
+  }
 
   bool _isInitialized = false;
   String? _lastSyncSignature;
@@ -79,31 +99,41 @@ class NotificationService {
       '@mipmap/ic_launcher',
     );
 
-    // Permission is requested after sign-in, not on first launch.
-    const iosSettings = DarwinInitializationSettings(
+    // Permission is requested after sign-in, not on first launch. Every
+    // button opens the app (foreground), so actions run in the app itself.
+    final iosSettings = DarwinInitializationSettings(
       requestSoundPermission: false,
       requestBadgePermission: false,
       requestAlertPermission: false,
       defaultPresentAlert: true,
       defaultPresentBadge: true,
       defaultPresentSound: true,
+      notificationCategories: [
+        DarwinNotificationCategory(
+          choreCategory,
+          actions: [
+            for (final (action, label) in reminderButtons)
+              DarwinNotificationAction.plain(
+                action.id,
+                label,
+                options: {DarwinNotificationActionOption.foreground},
+              ),
+          ],
+        ),
+      ],
     );
 
     await _notificationsPlugin.initialize(
-      const InitializationSettings(android: androidSettings, iOS: iosSettings),
-      onDidReceiveNotificationResponse: (details) {
-        if (details.payload != null) {
-          _onNotificationTapController.add(details.payload!);
-        }
-      },
+      InitializationSettings(android: androidSettings, iOS: iosSettings),
+      onDidReceiveNotificationResponse: _handleResponse,
     );
 
     final launchDetails = await _notificationsPlugin
         .getNotificationAppLaunchDetails();
-    final launchPayload = launchDetails?.notificationResponse?.payload;
+    final launchResponse = launchDetails?.notificationResponse;
     if ((launchDetails?.didNotificationLaunchApp ?? false) &&
-        launchPayload != null) {
-      scheduleMicrotask(() => _onNotificationTapController.add(launchPayload));
+        launchResponse != null) {
+      scheduleMicrotask(() => _handleResponse(launchResponse));
     }
 
     _isInitialized = true;
@@ -180,21 +210,31 @@ class NotificationService {
     try {
       await _notificationsPlugin.zonedSchedule(
         notificationIdFor(chore.id, stage),
-        'Chore: ${chore.title}',
-        NotificationQuips.getQuip(stage, chore.title),
+        chore.title,
+        reminderBody(stage, chore),
         tz.TZDateTime.from(scheduledDate, tz.local),
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
             'chores_channel',
             'Chores',
             channelDescription: 'Reminders for chores',
             importance: Importance.high,
             priority: Priority.high,
+            actions: [
+              for (final (action, label) in reminderButtons)
+                AndroidNotificationAction(
+                  action.id,
+                  label,
+                  showsUserInterface: true,
+                  cancelNotification: true,
+                ),
+            ],
           ),
-          iOS: DarwinNotificationDetails(
+          iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
+            categoryIdentifier: choreCategory,
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

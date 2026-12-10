@@ -18,6 +18,8 @@ import 'features/fridge/screens/add_edit_fridge_item_screen.dart';
 import 'features/fridge/models/fridge_item.dart';
 import 'features/chores/models/chore.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'core/services/house_memory.dart';
+import 'core/utils/reminder_text.dart';
 import 'features/today/today_screen.dart';
 import 'features/onboarding/start_screen.dart';
 import 'core/models/house.dart';
@@ -35,7 +37,13 @@ void main() async {
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
 
-  runApp(const ProviderScope(child: MyApp()));
+  final houseMemory = await HouseMemory.load();
+  runApp(
+    ProviderScope(
+      overrides: [houseMemoryProvider.overrideWithValue(houseMemory)],
+      child: const MyApp(),
+    ),
+  );
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -76,8 +84,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/today',
-            builder: (context, state) =>
-                TodayScreen(choreId: state.uri.queryParameters['chore']),
+            builder: (context, state) {
+              final q = state.uri.queryParameters;
+              return TodayScreen(
+                choreId: q['chore'],
+                action: ReminderAction.fromId(q['do']),
+                tapKey: q['t'],
+              );
+            },
             routes: [
               GoRoute(
                 path: 'all',
@@ -202,18 +216,22 @@ class _MyAppState extends ConsumerState<MyApp> {
       await notificationService.syncChoreReminders(chores, user.uid);
     }
 
-    // The payload is the chore id; Today opens that chore's sheet.
-    notificationService.onNotificationTap.listen((choreId) {
-      if (ref.read(authStateProvider).value != null) {
-        ref
-            .read(routerProvider)
-            .go(
-              Uri(
-                path: '/today',
-                queryParameters: {'chore': choreId},
-              ).toString(),
-            );
-      }
+    // Today opens the chore, or does what the button said (Done, Snooze,
+    // Pass) so the usual toast with Undo shows. `t` makes each tap new.
+    notificationService.onNotificationTap.listen((tap) {
+      if (ref.read(authStateProvider).value == null) return;
+      ref
+          .read(routerProvider)
+          .go(
+            Uri(
+              path: '/today',
+              queryParameters: {
+                'chore': tap.choreId,
+                if (tap.action != ReminderAction.open) 'do': tap.action.id,
+                't': '${DateTime.now().millisecondsSinceEpoch}',
+              },
+            ).toString(),
+          );
     });
   }
 
@@ -249,7 +267,11 @@ class _MyAppState extends ConsumerState<MyApp> {
       if (!stillMember) {
         ref
             .read(currentHouseIdProvider.notifier)
-            .setHouseId(houses.isEmpty ? null : houses.first.id);
+            .setHouseId(
+              pickHouse([
+                for (final h in houses) h.id,
+              ], ref.read(houseMemoryProvider).lastHouseId),
+            );
       }
     });
 

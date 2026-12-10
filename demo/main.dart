@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_app/core/providers/auth_provider.dart';
 import 'package:flutter_app/core/providers/firebase_providers.dart';
 import 'package:flutter_app/core/services/auth_repository.dart';
+import 'package:flutter_app/core/services/house_memory.dart';
 import 'package:flutter_app/firebase_options.dart';
 import 'package:flutter_app/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,12 +35,14 @@ Future<void> main() async {
 
   final db = FakeFirebaseFirestore();
   await seedDemoHouse(db, DateTime.now());
+  final houseMemory = await HouseMemory.load();
 
   runApp(
     ProviderScope(
       overrides: [
         firestoreProvider.overrideWithValue(db),
         authRepositoryProvider.overrideWithValue(DemoAuthRepository()),
+        houseMemoryProvider.overrideWithValue(houseMemory),
       ],
       child: const Directionality(
         textDirection: TextDirection.ltr,
@@ -264,7 +267,7 @@ Future<void> seedDemoHouse(FakeFirebaseFirestore db, DateTime now) async {
     _leo,
     'Spare key',
     'Spare key is with Leo until Sunday.',
-    ago: const Duration(days: 4),
+    ago: const Duration(hours: 3),
   );
 
   Future<void> fridge(
