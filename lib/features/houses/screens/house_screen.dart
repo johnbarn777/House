@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/providers/houses_provider.dart';
+import '../../../core/providers/house_members_provider.dart';
 import '../../chores/providers/chores_provider.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -71,7 +73,10 @@ class HouseScreen extends ConsumerWidget {
               }
 
               // Auto-select first house logic
-              if (currentHouseId == null && houses.isNotEmpty) {
+              final hasValidSelection = houses.any(
+                (h) => h.id == currentHouseId,
+              );
+              if (!hasValidSelection) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   ref
                       .read(currentHouseIdProvider.notifier)
@@ -123,7 +128,7 @@ class HouseScreen extends ConsumerWidget {
                             // House Selector (Mini)
                             if (houses.length > 1)
                               DropdownButton<String>(
-                                value: currentHouseId ?? houses.first.id,
+                                value: currentHouse.id,
                                 items: houses
                                     .map(
                                       (house) => DropdownMenuItem(
@@ -276,28 +281,39 @@ class HouseScreen extends ConsumerWidget {
                                     ],
                                   ),
                                   const SizedBox(height: 12),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: currentHouse.members
-                                        .map(
-                                          (m) => Chip(
-                                            label: Text(
-                                              m,
-                                              style: AppTextStyles.caption
-                                                  .copyWith(
-                                                    color: AppColors.textInk,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                            ),
-                                            backgroundColor:
-                                                AppColors.backgroundParchment,
-                                            side: const BorderSide(
-                                              color: AppColors.textInk,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
+                                  _buildHouseCode(context, currentHouse.id),
+                                  const SizedBox(height: 12),
+                                  Consumer(
+                                    builder: (context, ref, _) {
+                                      final names = ref.watch(
+                                        memberNamesProvider,
+                                      );
+                                      return Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: currentHouse.members
+                                            .map(
+                                              (m) => Chip(
+                                                label: Text(
+                                                  names[m] ?? 'Pirate',
+                                                  style: AppTextStyles.caption
+                                                      .copyWith(
+                                                        color:
+                                                            AppColors.textInk,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                ),
+                                                backgroundColor: AppColors
+                                                    .backgroundParchment,
+                                                side: const BorderSide(
+                                                  color: AppColors.textInk,
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -315,7 +331,7 @@ class HouseScreen extends ConsumerWidget {
             ),
             error: (error, stack) => Center(
               child: Text(
-                'SHIPWRECK ERROR: $error',
+                "Couldn't load your ship. Check your connection.",
                 style: AppTextStyles.error,
               ),
             ),
@@ -334,6 +350,51 @@ class HouseScreen extends ConsumerWidget {
           backgroundColor: AppColors.accentRed, // Red wax seal color
           child: const Icon(Icons.add, color: AppColors.textLight),
         ),
+      ),
+    );
+  }
+
+  Widget _buildHouseCode(BuildContext context, String code) {
+    return Container(
+      padding: const EdgeInsets.only(left: 12),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundParchment,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: 'Ship code: ',
+                style: AppTextStyles.caption.copyWith(color: AppColors.textInk),
+                children: [
+                  TextSpan(
+                    text: code,
+                    style: AppTextStyles.body.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Copy code',
+            icon: const Icon(Icons.copy, color: AppColors.textInk),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: code));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Code copied. Share it with your crew!'),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
       ),
     );
   }

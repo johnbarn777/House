@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/user_profile.dart';
 import '../services/gamification_service.dart';
 import '../../../core/providers/user_provider.dart';
+import '../../../core/theme/app_text_styles.dart';
 
 class QuartermasterStoreDialog extends ConsumerStatefulWidget {
   const QuartermasterStoreDialog({super.key});
@@ -21,21 +22,21 @@ class _QuartermasterStoreDialogState
       'name': 'Snooze Token',
       'emoji': '💤',
       'cost': 50,
-      'description': 'Extend a deadline by 24h without penalty.',
+      'description': 'Delay a chore without having to give a reason.',
     },
     {
       'id': 'veto_card',
       'name': 'Veto Card',
       'emoji': '📜',
       'cost': 150,
-      'description': 'Re-roll a chore assignment.',
+      'description': 'Remove yourself from a chore you were assigned.',
     },
     {
       'id': 'skip_pass',
       'name': 'Shore Leave',
       'emoji': '🏝️',
       'cost': 500,
-      'description': 'Skip one turn of a rotating chore.',
+      'description': 'Skip one occurrence of a repeating chore.',
     },
   ];
 
@@ -107,12 +108,10 @@ class _QuartermasterStoreDialogState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Quartermaster Store',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Carter One',
+                Expanded(
+                  child: Text(
+                    'Quartermaster Store',
+                    style: AppTextStyles.moduleTitle.copyWith(fontSize: 20),
                   ),
                 ),
                 IconButton(
@@ -124,8 +123,9 @@ class _QuartermasterStoreDialogState
             const Divider(),
             userAsync.when(
               data: (user) {
-                if (user == null)
-                  return const Center(child: Text("Please login"));
+                if (user == null) {
+                  return const Center(child: Text('Please log in'));
+                }
                 return Column(
                   children: [
                     Container(
@@ -145,9 +145,16 @@ class _QuartermasterStoreDialogState
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Earn doubloons by completing chores. '
+                      'Swipe a chore left to use what you own.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 6),
                     SizedBox(
-                      height: 350, // Fixed height for list
+                      height: 330, // Fixed height for list
                       child: ListView.separated(
                         itemCount: _storeItems.length,
                         separatorBuilder: (ctx, i) => const Divider(),
@@ -175,8 +182,9 @@ class _QuartermasterStoreDialogState
                               ),
                             ),
                             subtitle: Text(
-                              (item['description'] as String) +
-                                  "\nCost: ${item['cost']} 💰",
+                              "${item['description']}\n"
+                              "Cost: ${item['cost']} 💰 · "
+                              "Owned: ${user.inventory[item['id']] ?? 0}",
                             ),
                             isThreeLine: true,
                             trailing: ElevatedButton(

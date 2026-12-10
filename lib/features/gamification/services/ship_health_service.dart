@@ -37,7 +37,7 @@ final shipHealthProvider = Provider<double>((ref) {
       return health;
     },
     loading: () => 100.0,
-    error: (_, __) => 0.0,
+    error: (_, _) => 0.0,
   );
 });
 

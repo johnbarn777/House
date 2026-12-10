@@ -1,24 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/models/user_profile.dart';
-import '../../../core/services/users_repository.dart';
-import '../../../core/providers/houses_provider.dart';
-
-// Provider to fetch profiles for the current house members
-final houseMembersProvider = FutureProvider<List<UserProfile>>((ref) async {
-  final houseId = ref.watch(currentHouseIdProvider);
-  if (houseId == null) return [];
-
-  // We need to fetch the House object to get member IDs
-  // (Assuming 'housesProvider' returns list of houses, we find the one matching ID)
-  final houses = await ref.watch(housesProvider.future);
-  final house = houses.firstWhere(
-    (h) => h.id == houseId,
-    orElse: () => houses.first,
-  ); // Fallback
-
-  return ref.read(usersRepositoryProvider).getUsers(house.members);
-});
+import '../../../core/providers/house_members_provider.dart';
+import '../../../core/theme/app_text_styles.dart';
 
 class LeaderboardCard extends ConsumerWidget {
   const LeaderboardCard({super.key});
@@ -33,13 +16,9 @@ class LeaderboardCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "WANTED POSTERS (Leaderboard)",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Carter One',
-              ),
+            Text(
+              'WANTED POSTERS',
+              style: AppTextStyles.moduleTitle.copyWith(fontSize: 18),
             ),
             const SizedBox(height: 10),
             membersAsync.when(
@@ -67,7 +46,11 @@ class LeaderboardCard extends ConsumerWidget {
                             ? NetworkImage(user.photoURL!)
                             : null,
                         child: user.photoURL == null
-                            ? Text(user.displayName?[0] ?? '?')
+                            ? Text(
+                                (user.displayName?.isNotEmpty ?? false)
+                                    ? user.displayName![0].toUpperCase()
+                                    : '?',
+                              )
                             : null,
                       ),
                       title: Text(user.displayName ?? 'Unknown Pirate'),
@@ -89,7 +72,7 @@ class LeaderboardCard extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, s) => Text("Error loading crew: $e"),
+              error: (e, s) => const Text("Couldn't load the crew."),
             ),
           ],
         ),

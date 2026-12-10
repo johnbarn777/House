@@ -127,6 +127,10 @@ Incentivize participation and create a positive feedback loop for household main
      flutter run -d android
      ```
 
+### Releasing to the App Store
+
+See [docs/APP_STORE_RELEASE.md](docs/APP_STORE_RELEASE.md) for the release checklist: bundle ID, Firebase setup, rules deployment, App Store Connect details and upload steps.
+
 ---
 
 ## 🤝 **Contributing**

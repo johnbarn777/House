@@ -29,7 +29,11 @@ class _ChoreCompletionDialogState extends ConsumerState<ChoreCompletionDialog> {
 
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: source, imageQuality: 70);
+    final pickedFile = await picker.pickImage(
+      source: source,
+      maxWidth: 1600,
+      imageQuality: 70,
+    );
 
     if (pickedFile != null) {
       setState(() {
@@ -61,9 +65,11 @@ class _ChoreCompletionDialogState extends ConsumerState<ChoreCompletionDialog> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error uploading photo: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't upload the photo. Try again."),
+          ),
+        );
         setState(() {
           _isUploading = false;
         });

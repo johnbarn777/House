@@ -88,9 +88,10 @@ class _AddEditFridgeItemScreenState
 
       if (mounted) context.pop();
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error saving item: $e')));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't save the item. Try again.")),
+      );
     }
   }
 
@@ -139,7 +140,7 @@ class _AddEditFridgeItemScreenState
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<FridgeCategory>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: FridgeCategory.values.map((category) {
                   return DropdownMenuItem(
@@ -153,7 +154,7 @@ class _AddEditFridgeItemScreenState
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<StorageLocation>(
-                value: _selectedLocation,
+                initialValue: _selectedLocation,
                 decoration: const InputDecoration(labelText: 'Location'),
                 items: StorageLocation.values.map((location) {
                   return DropdownMenuItem(

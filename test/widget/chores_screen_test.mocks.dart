@@ -8,10 +8,8 @@ import 'dart:async' as _i5;
 import 'package:firebase_auth/firebase_auth.dart' as _i3;
 import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart'
     as _i2;
-import 'package:flutter_app/core/models/chore.dart' as _i6;
-import 'package:flutter_app/core/services/chores_repository.dart' as _i4;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i7;
+import 'package:mockito/src/dummies.dart' as _i4;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -60,76 +58,6 @@ class _FakeUser_5 extends _i1.SmartFake implements _i3.User {
     : super(parent, parentInvocation);
 }
 
-/// A class which mocks [ChoresRepository].
-///
-/// See the documentation for Mockito's code generation for more information.
-class MockChoresRepository extends _i1.Mock implements _i4.ChoresRepository {
-  MockChoresRepository() {
-    _i1.throwOnMissingStub(this);
-  }
-
-  @override
-  _i5.Stream<List<_i6.Chore>> getChoresForHouse(String? houseId) =>
-      (super.noSuchMethod(
-            Invocation.method(#getChoresForHouse, [houseId]),
-            returnValue: _i5.Stream<List<_i6.Chore>>.empty(),
-          )
-          as _i5.Stream<List<_i6.Chore>>);
-
-  @override
-  _i5.Future<void> addChore(
-    String? houseId,
-    _i6.Chore? chore, {
-    DateTime? manualNextDueAt,
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #addChore,
-              [houseId, chore],
-              {#manualNextDueAt: manualNextDueAt},
-            ),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> updateChore(String? houseId, _i6.Chore? chore) =>
-      (super.noSuchMethod(
-            Invocation.method(#updateChore, [houseId, chore]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> deleteChore(String? houseId, String? choreId) =>
-      (super.noSuchMethod(
-            Invocation.method(#deleteChore, [houseId, choreId]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> autoAssignChores(String? houseId, List<String>? memberIds) =>
-      (super.noSuchMethod(
-            Invocation.method(#autoAssignChores, [houseId, memberIds]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> unassignAllChores(String? houseId) =>
-      (super.noSuchMethod(
-            Invocation.method(#unassignAllChores, [houseId]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-}
-
 /// A class which mocks [User].
 ///
 /// See the documentation for Mockito's code generation for more information.
@@ -171,7 +99,7 @@ class MockUser extends _i1.Mock implements _i3.User {
   String get uid =>
       (super.noSuchMethod(
             Invocation.getter(#uid),
-            returnValue: _i7.dummyValue<String>(this, Invocation.getter(#uid)),
+            returnValue: _i4.dummyValue<String>(this, Invocation.getter(#uid)),
           )
           as String);
 

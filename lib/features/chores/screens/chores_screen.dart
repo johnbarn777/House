@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/user_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../providers/chores_provider.dart';
 import '../widgets/chore_list_item.dart';
 import '../widgets/chore_completion_dialog.dart';
 import '../widgets/snooze_chore_dialog.dart';
+import '../models/chore.dart';
 import 'add_edit_chore_screen.dart';
 
 class ChoresScreen extends ConsumerWidget {
@@ -17,6 +19,18 @@ class ChoresScreen extends ConsumerWidget {
     final choresAsyncValue = ref.watch(choresProvider);
     final authState = ref.watch(authStateProvider);
     final currentUser = authState.value;
+    final inventory =
+        ref.watch(currentUserProvider).value?.inventory ?? const {};
+
+    ref.listen(choreControllerProvider, (_, next) {
+      if (next.hasError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('That didn\'t save. Check your connection.'),
+          ),
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppColors.backgroundParchment,
@@ -132,6 +146,7 @@ class ChoresScreen extends ConsumerWidget {
                                 ref,
                                 chore,
                                 currentUser,
+                                inventory,
                               ),
                             ),
                           ],
@@ -165,6 +180,7 @@ class ChoresScreen extends ConsumerWidget {
                                 ref,
                                 chore,
                                 currentUser,
+                                inventory,
                               ),
                             ),
                           ],
@@ -207,11 +223,44 @@ class ChoresScreen extends ConsumerWidget {
   Widget _buildChoreItem(
     BuildContext context,
     WidgetRef ref,
-    dynamic chore,
+    Chore chore,
     dynamic currentUser,
+    Map<String, int> inventory,
   ) {
+    final uid = currentUser?.uid as String?;
+    final canVeto =
+        uid != null &&
+        chore.assignedToIds.contains(uid) &&
+        (inventory['veto_card'] ?? 0) > 0;
+    final canSkip =
+        uid != null &&
+        chore.repeatSchedule != RepeatSchedule.none &&
+        chore.dueDate != null &&
+        (inventory['skip_pass'] ?? 0) > 0;
+
     return ChoreListItem(
       chore: chore,
+      onVeto: canVeto
+          ? () => _confirmAndUse(
+              context,
+              title: 'Play a Veto Card?',
+              message: 'You will be removed from "${chore.title}".',
+              action: () => ref
+                  .read(choreControllerProvider.notifier)
+                  .useVetoCard(chore.id, uid),
+            )
+          : null,
+      onSkip: canSkip
+          ? () => _confirmAndUse(
+              context,
+              title: 'Take Shore Leave?',
+              message:
+                  'This occurrence of "${chore.title}" will be skipped to the next date.',
+              action: () => ref
+                  .read(choreControllerProvider.notifier)
+                  .useShoreLeave(chore.id, uid),
+            )
+          : null,
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => AddEditChoreScreen(chore: chore)),
@@ -300,5 +349,38 @@ class ChoresScreen extends ConsumerWidget {
         }
       },
     );
+  }
+
+  Future<void> _confirmAndUse(
+    BuildContext context, {
+    required String title,
+    required String message,
+    required Future<bool> Function() action,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.backgroundParchment,
+        title: Text(title, style: AppTextStyles.moduleTitle),
+        content: Text(message, style: AppTextStyles.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('CANCEL', style: AppTextStyles.button),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('USE IT', style: AppTextStyles.button),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final ok = await action();
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't use that item. Try again.")),
+      );
+    }
   }
 }

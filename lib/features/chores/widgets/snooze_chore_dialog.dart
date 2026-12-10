@@ -58,22 +58,19 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
       return;
     }
 
-    try {
-      // Consume token
-      await ref
-          .read(gamificationServiceProvider)
-          .consumeItem(userId: userId, itemId: 'snooze_token');
-
-      // Actually, let's fix the service in next step.
-      // For now, just return a special reason.
-      Navigator.of(
-        context,
-      ).pop({'date': _newDueDate, 'reason': 'Used Snooze Token 💤'});
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    final consumed = await ref
+        .read(gamificationServiceProvider)
+        .consumeItem(userId: userId, itemId: 'snooze_token');
+    if (!mounted) return;
+    if (!consumed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't use the token. Try again.")),
+      );
+      return;
     }
+    Navigator.of(
+      context,
+    ).pop({'date': _newDueDate, 'reason': 'Used Snooze Token 💤'});
   }
 
   Widget _buildDateOption(
@@ -291,7 +288,7 @@ class _SnoozeChoreDialogState extends ConsumerState<SnoozeChoreDialog> {
                   );
                 },
                 loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
               ),
 
               TextFormField(

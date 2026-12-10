@@ -26,7 +26,7 @@ class UserProfile {
     return UserProfile(
       id: doc.id,
       email: data['email'] ?? '',
-      displayName: data['displayName'],
+      displayName: data['displayName'] ?? data['name'],
       photoURL: data['photoURL'],
       scheduleDescription: data['scheduleDescription'],
       doubloons: data['doubloons'] ?? 0,

@@ -145,7 +145,7 @@ class _AddEditNoteDialogState extends ConsumerState<AddEditNoteDialog> {
 
                 // Urgency Dropdown
                 DropdownButtonFormField<NoteUrgency>(
-                  value: _urgency,
+                  initialValue: _urgency,
                   dropdownColor: AppColors.surfaceWood,
                   style: AppTextStyles.body,
                   decoration: InputDecoration(

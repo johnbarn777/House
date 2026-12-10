@@ -13,7 +13,6 @@ class ChoresRepository {
   ChoresRepository(this._firestore);
 
   Stream<List<Chore>> getChores(String houseId) {
-    print('DEBUG: getChores called for houseId: $houseId');
     return _firestore
         .collection('chores')
         .where('houseId', isEqualTo: houseId)
@@ -36,7 +35,15 @@ class ChoresRepository {
     await _firestore.collection('chores').doc(choreId).delete();
   }
 
-  Future<void> completeChore(
+  Future<Chore?> getChore(String choreId) async {
+    final doc = await _firestore.collection('chores').doc(choreId).get();
+    if (!doc.exists) return null;
+    return Chore.fromFirestore(doc);
+  }
+
+  /// Marks a chore done. For repeating chores the next occurrence is created
+  /// and linked so that undoing the completion can remove it again.
+  Future<Chore?> completeChore(
     String choreId,
     String userId, {
     String? photoUrl,
@@ -44,55 +51,102 @@ class ChoresRepository {
   }) async {
     final docRef = _firestore.collection('chores').doc(choreId);
     final docSnapshot = await docRef.get();
+    if (!docSnapshot.exists) return null;
 
-    if (docSnapshot.exists) {
-      final chore = Chore.fromFirestore(docSnapshot);
+    final chore = Chore.fromFirestore(docSnapshot);
+    if (chore.isCompleted) return chore;
 
-      // Handle Repeating Chores
-      if (chore.repeatSchedule != RepeatSchedule.none &&
-          chore.dueDate != null) {
-        // Calculate next due date
-        // Using interval 1 for simplicity for now as per plan (Weekly = +7 days)
-        // If we support "Every 2 Weeks", we'd need an interval field content.
-        // For now assuming interval is 1 for the enum types.
-        final nextDueDate = app_date_utils.DateUtils.computeNextDue(
-          chore.dueDate!,
-          chore.repeatSchedule.name,
-          1, // interval
-        );
-
-        final newChore = chore.copyWith(
-          id: '', // Empty ID to create new
-          dueDate: nextDueDate,
-          isCompleted: false,
-          completedBy: null,
-          completedAt: null,
-          photoUrl: null,
-          completionNote: null,
-          // Keep assignments and repeat schedule
-        );
-
-        await addChore(newChore);
-      }
+    String? nextOccurrenceId;
+    if (chore.repeatSchedule != RepeatSchedule.none && chore.dueDate != null) {
+      final nextChore = Chore(
+        id: '',
+        houseId: chore.houseId,
+        title: chore.title,
+        description: chore.description,
+        assignedToIds: chore.assignedToIds,
+        dueDate: _nextDueDate(chore),
+        repeatSchedule: chore.repeatSchedule,
+      );
+      final nextRef = await _firestore
+          .collection('chores')
+          .add(nextChore.toMap());
+      nextOccurrenceId = nextRef.id;
     }
 
     await docRef.update({
       'isCompleted': true,
       'completedBy': userId,
       'completedAt': Timestamp.now(),
+      'nextOccurrenceId': nextOccurrenceId,
       if (photoUrl != null) 'photoUrl': photoUrl,
       if (note != null) 'completionNote': note,
     });
+    return chore;
   }
 
   Future<void> uncompleteChore(String choreId) async {
-    await _firestore.collection('chores').doc(choreId).update({
+    final docRef = _firestore.collection('chores').doc(choreId);
+    final docSnapshot = await docRef.get();
+    if (!docSnapshot.exists) return;
+
+    final nextId = docSnapshot.data()?['nextOccurrenceId'] as String?;
+    if (nextId != null) {
+      final next = await getChore(nextId);
+      if (next != null && !next.isCompleted) {
+        await _firestore.collection('chores').doc(nextId).delete();
+      }
+    }
+
+    await docRef.update({
       'isCompleted': false,
       'completedBy': FieldValue.delete(),
       'completedAt': FieldValue.delete(),
       'photoUrl': FieldValue.delete(),
       'completionNote': FieldValue.delete(),
+      'nextOccurrenceId': FieldValue.delete(),
     });
+  }
+
+  /// Removes [userId] from a chore's assignees (Veto Card).
+  Future<void> removeAssignee(String choreId, String userId) async {
+    await _firestore.collection('chores').doc(choreId).update({
+      'assignedToIds': FieldValue.arrayRemove([userId]),
+    });
+  }
+
+  /// Skips the current occurrence of a repeating chore by moving it to the
+  /// next due date without completing it (Shore Leave).
+  Future<void> skipOccurrence(String choreId) async {
+    final chore = await getChore(choreId);
+    if (chore == null ||
+        chore.repeatSchedule == RepeatSchedule.none ||
+        chore.dueDate == null) {
+      return;
+    }
+    await _firestore.collection('chores').doc(choreId).update({
+      'dueDate': Timestamp.fromDate(_nextDueDate(chore)),
+    });
+  }
+
+  /// Next occurrence after the current due date, skipping any occurrences
+  /// that are already in the past so an overdue chore doesn't spawn another
+  /// overdue chore.
+  DateTime _nextDueDate(Chore chore) {
+    final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+    var next = app_date_utils.DateUtils.computeNextDue(
+      chore.dueDate!,
+      chore.repeatSchedule.name,
+      1,
+    );
+    for (var i = 0; i < 400 && next.isBefore(startOfToday); i++) {
+      next = app_date_utils.DateUtils.computeNextDue(
+        next,
+        chore.repeatSchedule.name,
+        1,
+      );
+    }
+    return next;
   }
 
   Future<void> snoozeChore(

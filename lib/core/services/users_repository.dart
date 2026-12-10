@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_profile.dart';
 
@@ -23,14 +24,53 @@ class UsersRepository {
 
   Future<List<UserProfile>> getUsers(List<String> userIds) async {
     if (userIds.isEmpty) return [];
-    // Firestore 'in' query is limited to 10 items.
-    // For now, we'll just fetch individually or use 'in' if list is small.
-    // A robust app would handle batching.
-
-    // Simple implementation: fetch all individually (parallel)
-    final futures = userIds.map((id) => getUserProfile(id));
-    final profiles = await Future.wait(futures);
+    final profiles = await Future.wait(
+      userIds.map((id) async {
+        try {
+          return await getUserProfile(id);
+        } catch (_) {
+          return null;
+        }
+      }),
+    );
     return profiles.whereType<UserProfile>().toList();
+  }
+
+  /// Creates the profile document on first sign-in so gamification and
+  /// crew names work for every account, not only ones that edited a profile.
+  /// Housemates can read this document, so it holds no email address.
+  Future<void> ensureUserProfile(User user) async {
+    final ref = _firestore.collection('users').doc(user.uid);
+    final doc = await ref.get();
+    if (doc.exists) {
+      final data = doc.data() ?? {};
+      final missing = <String, dynamic>{
+        if (data.containsKey('email')) 'email': FieldValue.delete(),
+        if (data.containsKey('phone')) 'phone': FieldValue.delete(),
+        if (data['displayName'] == null)
+          'displayName': data['name'] ?? _fallbackName(user),
+        if (data['doubloons'] == null) 'doubloons': 0,
+        if (data['lifetimePoints'] == null) 'lifetimePoints': 0,
+      };
+      if (missing.isNotEmpty) await ref.update(missing);
+      return;
+    }
+    await ref.set({
+      'displayName': _fallbackName(user),
+      'photoURL': user.photoURL,
+      'doubloons': 0,
+      'lifetimePoints': 0,
+      'inventory': <String, int>{},
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  String _fallbackName(User user) {
+    final name = user.displayName?.trim();
+    if (name != null && name.isNotEmpty) return name;
+    final email = user.email;
+    if (email != null && email.contains('@')) return email.split('@').first;
+    return 'Pirate';
   }
 
   Future<void> updateScheduleDescription(

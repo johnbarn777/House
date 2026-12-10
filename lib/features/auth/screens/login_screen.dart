@@ -1,6 +1,10 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants/app_links.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/services/auth_repository.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/neon_button.dart';
@@ -75,48 +79,129 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  /// System font, as Apple's Sign in with Apple guidelines expect.
+  static const _socialLabelStyle = TextStyle(
+    fontFamily: 'CupertinoSystemText',
+    fontSize: 17,
+    height: 1.25,
+    fontWeight: FontWeight.w600,
+  );
+
+  bool get _showAppleSignIn => !kIsWeb && Platform.isIOS;
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(friendlyAuthError(error))));
+  }
+
+  Future<void> _runAuth(Future<void> Function() action) async {
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
     try {
-      if (_isLogin) {
-        await ref
-            .read(authRepositoryProvider)
-            .signInWithEmailAndPassword(
-              _emailController.text.trim(),
-              _passwordController.text.trim(),
-            );
-      } else {
-        await ref
-            .read(authRepositoryProvider)
-            .createUserWithEmailAndPassword(
-              _emailController.text.trim(),
-              _passwordController.text.trim(),
-            );
-      }
+      await action();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      _showError(e);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _googleSignIn() async {
-    setState(() => _isLoading = true);
-    try {
-      await ref.read(authRepositoryProvider).signInWithGoogle();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+  Future<void> _submit() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your email and password.')),
+      );
+      return;
     }
+    final repo = ref.read(authRepositoryProvider);
+    await _runAuth(() async {
+      if (_isLogin) {
+        await repo.signInWithEmailAndPassword(email, password);
+      } else {
+        await repo.createUserWithEmailAndPassword(email, password);
+      }
+    });
+  }
+
+  Future<void> _googleSignIn() =>
+      _runAuth(() => ref.read(authRepositoryProvider).signInWithGoogle());
+
+  Future<void> _appleSignIn() =>
+      _runAuth(() => ref.read(authRepositoryProvider).signInWithApple());
+
+  Future<void> _forgotPassword() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Type your email above, then tap "Forgot password?"'),
+        ),
+      );
+      return;
+    }
+    await _runAuth(() async {
+      await ref.read(authRepositoryProvider).sendPasswordResetEmail(email);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Password reset email sent to $email')),
+        );
+      }
+    });
+  }
+
+  Widget _buildSocialButtons() {
+    return Column(
+      children: [
+        if (_showAppleSignIn) ...[
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              onPressed: _appleSignIn,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                textStyle: _socialLabelStyle,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.apple, size: 24),
+              label: const Text(
+                'Sign in with Apple',
+                style: _socialLabelStyle,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: OutlinedButton.icon(
+            onPressed: _googleSignIn,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black87,
+              side: const BorderSide(color: AppColors.textInk, width: 1.5),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: const Icon(Icons.g_mobiledata, size: 32),
+            label: const Text(
+              'Sign in with Google',
+              style: _socialLabelStyle,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -206,155 +291,182 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
           // Login form
           if (_animationComplete)
-            Positioned(
-              bottom: 40,
-              left: 24,
-              right: 24,
-              child: FadeTransition(
-                opacity: _formFadeAnimation,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundParchment,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: AppColors.textParchment,
-                      width: 4,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        offset: const Offset(6, 6),
-                        blurRadius: 0,
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _isLogin ? 'WELCOME ABOARD!' : 'JOIN THE CREW!',
-                        style: AppTextStyles.title.copyWith(fontSize: 24),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: _emailController,
-                        decoration: InputDecoration(
-                          hintText: 'EMAIL',
-                          hintStyle: AppTextStyles.caption,
-                          prefixIcon: const Icon(
-                            Icons.person,
-                            color: AppColors.textInk,
+            Positioned.fill(
+              child: SafeArea(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SingleChildScrollView(
+                    reverse: true,
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                    child: FadeTransition(
+                      opacity: _formFadeAnimation,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.backgroundParchment,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: AppColors.textParchment,
+                            width: 4,
                           ),
-                          filled: true,
-                          fillColor: Colors.white.withValues(alpha: 0.5),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.textInk,
-                              width: 2,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primarySea,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                        keyboardType: TextInputType.emailAddress,
-                        style: AppTextStyles.body,
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _passwordController,
-                        decoration: InputDecoration(
-                          hintText: 'PASSWORD',
-                          hintStyle: AppTextStyles.caption,
-                          prefixIcon: const Icon(
-                            Icons.lock,
-                            color: AppColors.textInk,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white.withValues(alpha: 0.5),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.textInk,
-                              width: 2,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primarySea,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                        obscureText: true,
-                        style: AppTextStyles.body,
-                      ),
-                      const SizedBox(height: 32),
-                      if (_isLoading)
-                        const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.textInk,
-                          ),
-                        )
-                      else
-                        Column(
-                          children: [
-                            SizedBox(
-                              width: double.infinity,
-                              height: 60,
-                              child: NeonButton(
-                                text: _isLogin ? 'BOARD SHIP' : 'SIGN ARTICLES',
-                                onPressed: _submit,
-                                glowColor: AppColors.secondaryGold,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            if (_isLogin)
-                              TextButton(
-                                onPressed: _googleSignIn,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.g_mobiledata,
-                                      size: 32,
-                                      color: AppColors.textInk,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'SIGN IN WITH GOOGLE',
-                                      style: AppTextStyles.button.copyWith(
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            const SizedBox(height: 8),
-                            GestureDetector(
-                              onTap: () => setState(() => _isLogin = !_isLogin),
-                              child: Text(
-                                _isLogin
-                                    ? 'NEW RECRUIT? SIGN UP!'
-                                    : 'ALREADY CREW? LOG IN!',
-                                style: AppTextStyles.body.copyWith(
-                                  color: AppColors.info,
-                                  fontSize: 16,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              offset: const Offset(6, 6),
+                              blurRadius: 0,
                             ),
                           ],
                         ),
-                    ],
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _isLogin ? 'WELCOME ABOARD!' : 'JOIN THE CREW!',
+                              style: AppTextStyles.title.copyWith(fontSize: 24),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 24),
+                            TextField(
+                              controller: _emailController,
+                              decoration: InputDecoration(
+                                hintText: 'EMAIL',
+                                hintStyle: AppTextStyles.caption,
+                                prefixIcon: const Icon(
+                                  Icons.person,
+                                  color: AppColors.textInk,
+                                ),
+                                filled: true,
+                                fillColor: Colors.white.withValues(alpha: 0.5),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.textInk,
+                                    width: 2,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.primarySea,
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                              keyboardType: TextInputType.emailAddress,
+                              autocorrect: false,
+                              autofillHints: const [AutofillHints.email],
+                              style: AppTextStyles.body,
+                            ),
+                            const SizedBox(height: 16),
+                            TextField(
+                              controller: _passwordController,
+                              decoration: InputDecoration(
+                                hintText: 'PASSWORD',
+                                hintStyle: AppTextStyles.caption,
+                                prefixIcon: const Icon(
+                                  Icons.lock,
+                                  color: AppColors.textInk,
+                                ),
+                                filled: true,
+                                fillColor: Colors.white.withValues(alpha: 0.5),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.textInk,
+                                    width: 2,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.primarySea,
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                              obscureText: true,
+                              autofillHints: const [AutofillHints.password],
+                              onSubmitted: (_) => _submit(),
+                              style: AppTextStyles.body,
+                            ),
+                            const SizedBox(height: 32),
+                            if (_isLoading)
+                              const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.textInk,
+                                ),
+                              )
+                            else
+                              Column(
+                                children: [
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 60,
+                                    child: NeonButton(
+                                      text: _isLogin
+                                          ? 'BOARD SHIP'
+                                          : 'SIGN ARTICLES',
+                                      onPressed: _submit,
+                                      glowColor: AppColors.secondaryGold,
+                                    ),
+                                  ),
+                                  if (_isLogin)
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: TextButton(
+                                        onPressed: _forgotPassword,
+                                        child: Text(
+                                          'Forgot password?',
+                                          style: AppTextStyles.caption.copyWith(
+                                            color: AppColors.textInk,
+                                            decoration:
+                                                TextDecoration.underline,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox(height: 12),
+                                  _buildSocialButtons(),
+                                  const SizedBox(height: 8),
+                                  GestureDetector(
+                                    onTap: () =>
+                                        setState(() => _isLogin = !_isLogin),
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Text(
+                                        _isLogin
+                                            ? 'NEW RECRUIT? SIGN UP!'
+                                            : 'ALREADY CREW? LOG IN!',
+                                        style: AppTextStyles.body.copyWith(
+                                          color: AppColors.info,
+                                          fontSize: 16,
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () =>
+                                        AppLinks.open(AppLinks.privacyPolicy),
+                                    child: Text(
+                                      'By continuing you agree to our Privacy Policy',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.caption.copyWith(
+                                        fontSize: 12,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

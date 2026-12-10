@@ -1,17 +1,22 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'firebase_options.dart';
 import 'core/providers/auth_provider.dart';
+import 'core/providers/houses_provider.dart';
+import 'core/services/users_repository.dart';
+import 'features/chores/providers/chores_provider.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/houses/screens/house_screen.dart';
 import 'features/chores/screens/chores_screen.dart';
 import 'features/fridge/screens/fridge_screen.dart';
 import 'features/fridge/screens/add_edit_fridge_item_screen.dart';
 import 'features/fridge/models/fridge_item.dart';
+import 'features/chores/models/chore.dart';
 import 'features/settings/screens/settings_screen.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
@@ -46,10 +51,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/house',
             builder: (context, state) => const HouseScreen(),
-          ),
-          GoRoute(
-            path: '/chores',
-            builder: (context, state) => const ChoresScreen(),
           ),
           GoRoute(
             path: '/chores',
@@ -110,18 +111,56 @@ class _MyAppState extends ConsumerState<MyApp> {
     final notificationService = ref.read(notificationServiceProvider);
     await notificationService.initialize();
 
-    notificationService.onNotificationTap.listen((choreId) {
-      debugPrint('Notification tapped for chore: $choreId');
-      // TODO: Implement actual navigation
+    final user = ref.read(authStateProvider).value;
+    final chores = ref.read(choresProvider).value;
+    if (user != null && chores != null) {
+      await notificationService.syncChoreReminders(chores, user.uid);
+    }
+
+    notificationService.onNotificationTap.listen((_) {
+      if (ref.read(authStateProvider).value != null) {
+        ref.read(routerProvider).go('/chores');
+      }
     });
+  }
+
+  Future<void> _onSignedIn(User user) async {
+    try {
+      await ref.read(usersRepositoryProvider).ensureUserProfile(user);
+    } catch (e) {
+      debugPrint('Could not create user profile: $e');
+    }
+    await ref.read(notificationServiceProvider).requestPermissions();
   }
 
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
 
+    ref.listen<AsyncValue<User?>>(authStateProvider, (previous, next) {
+      final previousUser = previous?.value;
+      final user = next.value;
+      if (user != null && user.uid != previousUser?.uid) {
+        _onSignedIn(user);
+      } else if (user == null && previousUser != null) {
+        ref.read(currentHouseIdProvider.notifier).setHouseId(null);
+        ref.read(notificationServiceProvider).cancelAll();
+      }
+    });
+
+    ref.listen<AsyncValue<List<Chore>>>(choresProvider, (_, next) {
+      final user = ref.read(authStateProvider).value;
+      final chores = next.value;
+      if (user != null && chores != null) {
+        ref
+            .read(notificationServiceProvider)
+            .syncChoreReminders(chores, user.uid);
+      }
+    });
+
     return MaterialApp.router(
-      title: 'House App',
+      title: 'House',
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       routerConfig: router,
     );

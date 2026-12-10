@@ -20,7 +20,6 @@ class ProfileCard extends StatefulWidget {
 
 class _ProfileCardState extends State<ProfileCard> {
   final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
   final _scheduleController = TextEditingController();
 
   String? _photoURL;
@@ -36,7 +35,6 @@ class _ProfileCardState extends State<ProfileCard> {
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneController.dispose();
     _scheduleController.dispose();
     super.dispose();
   }
@@ -51,8 +49,7 @@ class _ProfileCardState extends State<ProfileCard> {
 
       if (doc.exists) {
         final data = doc.data()!;
-        _nameController.text = data['name'] ?? '';
-        _phoneController.text = data['phone'] ?? '';
+        _nameController.text = data['displayName'] ?? data['name'] ?? '';
         _scheduleController.text = data['scheduleDescription'] ?? '';
         setState(() {
           _photoURL = data['photoURL'];
@@ -77,10 +74,9 @@ class _ProfileCardState extends State<ProfileCard> {
           .collection('users')
           .doc(widget.user.uid)
           .set({
-            'name': _nameController.text.trim(),
-            'phone': _phoneController.text.trim(),
+            'displayName': _nameController.text.trim(),
             'photoURL': _photoURL,
-            'email': widget.user.email,
+            'email': FieldValue.delete(),
             'scheduleDescription': _scheduleController.text.trim(),
           }, SetOptions(merge: true));
 
@@ -92,9 +88,9 @@ class _ProfileCardState extends State<ProfileCard> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error saving profile: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't save your profile.")),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -103,7 +99,11 @@ class _ProfileCardState extends State<ProfileCard> {
 
   Future<void> _pickAndUploadImage() async {
     final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    final pickedFile = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 80,
+    );
 
     if (pickedFile != null) {
       setState(() => _isLoading = true);
@@ -113,7 +113,10 @@ class _ProfileCardState extends State<ProfileCard> {
             .child('profile_images')
             .child('${widget.user.uid}.jpg');
 
-        await ref.putFile(File(pickedFile.path));
+        await ref.putFile(
+          File(pickedFile.path),
+          SettableMetadata(contentType: 'image/jpeg'),
+        );
         final url = await ref.getDownloadURL();
 
         setState(() {
@@ -123,12 +126,12 @@ class _ProfileCardState extends State<ProfileCard> {
         await FirebaseFirestore.instance
             .collection('users')
             .doc(widget.user.uid)
-            .update({'photoURL': url});
+            .set({'photoURL': url}, SetOptions(merge: true));
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error uploading image: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Couldn't upload that photo.")),
+          );
         }
       } finally {
         if (mounted) setState(() => _isLoading = false);
@@ -199,13 +202,6 @@ class _ProfileCardState extends State<ProfileCard> {
           _buildTextField(_nameController, 'Pirate Name / Alias', Icons.badge),
           const SizedBox(height: 16),
           _buildTextField(
-            _phoneController,
-            'Signal Code (Phone)',
-            Icons.phone,
-            type: TextInputType.phone,
-          ),
-          const SizedBox(height: 16),
-          _buildTextField(
             _scheduleController,
             'Watch Schedule',
             Icons.access_time,
@@ -247,53 +243,6 @@ class _ProfileCardState extends State<ProfileCard> {
                       color: AppColors.error,
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 32),
-                const Divider(color: AppColors.textInk),
-                const SizedBox(height: 24),
-
-                Text(
-                  'CAPTAIN\'S SEAL',
-                  style: AppTextStyles.cardTitle.copyWith(
-                    color: AppColors.textInk,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Feature locked by Quartermaster'),
-                          ),
-                        );
-                      }, // Disabled for simplicity in refactor
-                      child: Text(
-                        'Change Email',
-                        style: AppTextStyles.body
-                            .copyWith(color: AppColors.textParchment)
-                            .copyWith(color: AppColors.textParchment),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Feature locked by Quartermaster'),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        'Change Password',
-                        style: AppTextStyles.body
-                            .copyWith(color: AppColors.textParchment)
-                            .copyWith(color: AppColors.textParchment),
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),

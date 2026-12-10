@@ -8,12 +8,13 @@ import 'dart:async' as _i5;
 import 'package:firebase_auth/firebase_auth.dart' as _i3;
 import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart'
     as _i2;
-import 'package:flutter_app/core/models/chore.dart' as _i9;
 import 'package:flutter_app/core/models/house.dart' as _i7;
-import 'package:flutter_app/core/services/auth_repository.dart' as _i10;
-import 'package:flutter_app/core/services/chores_repository.dart' as _i8;
+import 'package:flutter_app/core/models/user_profile.dart' as _i12;
+import 'package:flutter_app/core/services/auth_repository.dart' as _i8;
 import 'package:flutter_app/core/services/houses_repository.dart' as _i6;
-import 'package:flutter_app/core/services/notification_service.dart' as _i11;
+import 'package:flutter_app/core/services/notification_service.dart' as _i9;
+import 'package:flutter_app/core/services/users_repository.dart' as _i11;
+import 'package:flutter_app/features/chores/models/chore.dart' as _i10;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:mockito/src/dummies.dart' as _i4;
 
@@ -396,80 +397,10 @@ class MockHousesRepository extends _i1.Mock implements _i6.HousesRepository {
           as _i5.Future<_i7.House?>);
 }
 
-/// A class which mocks [ChoresRepository].
-///
-/// See the documentation for Mockito's code generation for more information.
-class MockChoresRepository extends _i1.Mock implements _i8.ChoresRepository {
-  MockChoresRepository() {
-    _i1.throwOnMissingStub(this);
-  }
-
-  @override
-  _i5.Stream<List<_i9.Chore>> getChoresForHouse(String? houseId) =>
-      (super.noSuchMethod(
-            Invocation.method(#getChoresForHouse, [houseId]),
-            returnValue: _i5.Stream<List<_i9.Chore>>.empty(),
-          )
-          as _i5.Stream<List<_i9.Chore>>);
-
-  @override
-  _i5.Future<void> addChore(
-    String? houseId,
-    _i9.Chore? chore, {
-    DateTime? manualNextDueAt,
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #addChore,
-              [houseId, chore],
-              {#manualNextDueAt: manualNextDueAt},
-            ),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> updateChore(String? houseId, _i9.Chore? chore) =>
-      (super.noSuchMethod(
-            Invocation.method(#updateChore, [houseId, chore]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> deleteChore(String? houseId, String? choreId) =>
-      (super.noSuchMethod(
-            Invocation.method(#deleteChore, [houseId, choreId]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> autoAssignChores(String? houseId, List<String>? memberIds) =>
-      (super.noSuchMethod(
-            Invocation.method(#autoAssignChores, [houseId, memberIds]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
-  _i5.Future<void> unassignAllChores(String? houseId) =>
-      (super.noSuchMethod(
-            Invocation.method(#unassignAllChores, [houseId]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-}
-
 /// A class which mocks [AuthRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAuthRepository extends _i1.Mock implements _i10.AuthRepository {
+class MockAuthRepository extends _i1.Mock implements _i8.AuthRepository {
   MockAuthRepository() {
     _i1.throwOnMissingStub(this);
   }
@@ -481,6 +412,14 @@ class MockAuthRepository extends _i1.Mock implements _i10.AuthRepository {
             returnValue: _i5.Stream<_i3.User?>.empty(),
           )
           as _i5.Stream<_i3.User?>);
+
+  @override
+  _i8.AuthMethod get currentAuthMethod =>
+      (super.noSuchMethod(
+            Invocation.getter(#currentAuthMethod),
+            returnValue: _i8.AuthMethod.password,
+          )
+          as _i8.AuthMethod);
 
   @override
   _i5.Future<_i3.User?> signInWithEmailAndPassword(
@@ -516,6 +455,42 @@ class MockAuthRepository extends _i1.Mock implements _i10.AuthRepository {
           as _i5.Future<_i3.User?>);
 
   @override
+  _i5.Future<_i3.User?> signInWithApple() =>
+      (super.noSuchMethod(
+            Invocation.method(#signInWithApple, []),
+            returnValue: _i5.Future<_i3.User?>.value(),
+          )
+          as _i5.Future<_i3.User?>);
+
+  @override
+  _i5.Future<void> sendPasswordResetEmail(String? email) =>
+      (super.noSuchMethod(
+            Invocation.method(#sendPasswordResetEmail, [email]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<bool> reauthenticateForDeletion({String? password}) =>
+      (super.noSuchMethod(
+            Invocation.method(#reauthenticateForDeletion, [], {
+              #password: password,
+            }),
+            returnValue: _i5.Future<bool>.value(false),
+          )
+          as _i5.Future<bool>);
+
+  @override
+  _i5.Future<void> deleteCurrentUser() =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteCurrentUser, []),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
   _i5.Future<void> signOut() =>
       (super.noSuchMethod(
             Invocation.method(#signOut, []),
@@ -529,7 +504,7 @@ class MockAuthRepository extends _i1.Mock implements _i10.AuthRepository {
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockNotificationService extends _i1.Mock
-    implements _i11.NotificationService {
+    implements _i9.NotificationService {
   MockNotificationService() {
     _i1.throwOnMissingStub(this);
   }
@@ -552,10 +527,91 @@ class MockNotificationService extends _i1.Mock
           as _i5.Future<void>);
 
   @override
-  _i5.Future<String?> getToken() =>
+  _i5.Future<void> requestPermissions() =>
       (super.noSuchMethod(
-            Invocation.method(#getToken, []),
-            returnValue: _i5.Future<String?>.value(),
+            Invocation.method(#requestPermissions, []),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
           )
-          as _i5.Future<String?>);
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> syncChoreReminders(
+    List<_i10.Chore>? chores,
+    String? userId,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#syncChoreReminders, [chores, userId]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> cancelAll() =>
+      (super.noSuchMethod(
+            Invocation.method(#cancelAll, []),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+}
+
+/// A class which mocks [UsersRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockUsersRepository extends _i1.Mock implements _i11.UsersRepository {
+  MockUsersRepository() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i5.Future<_i12.UserProfile?> getUserProfile(String? userId) =>
+      (super.noSuchMethod(
+            Invocation.method(#getUserProfile, [userId]),
+            returnValue: _i5.Future<_i12.UserProfile?>.value(),
+          )
+          as _i5.Future<_i12.UserProfile?>);
+
+  @override
+  _i5.Stream<_i12.UserProfile?> getUserStream(String? userId) =>
+      (super.noSuchMethod(
+            Invocation.method(#getUserStream, [userId]),
+            returnValue: _i5.Stream<_i12.UserProfile?>.empty(),
+          )
+          as _i5.Stream<_i12.UserProfile?>);
+
+  @override
+  _i5.Future<List<_i12.UserProfile>> getUsers(List<String>? userIds) =>
+      (super.noSuchMethod(
+            Invocation.method(#getUsers, [userIds]),
+            returnValue: _i5.Future<List<_i12.UserProfile>>.value(
+              <_i12.UserProfile>[],
+            ),
+          )
+          as _i5.Future<List<_i12.UserProfile>>);
+
+  @override
+  _i5.Future<void> ensureUserProfile(_i3.User? user) =>
+      (super.noSuchMethod(
+            Invocation.method(#ensureUserProfile, [user]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> updateScheduleDescription(
+    String? userId,
+    String? description,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#updateScheduleDescription, [
+              userId,
+              description,
+            ]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
 }

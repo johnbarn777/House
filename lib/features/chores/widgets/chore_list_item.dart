@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import '../../../core/providers/house_members_provider.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/parchment_card.dart';
 import '../../../core/theme/app_colors.dart';
@@ -14,6 +15,8 @@ class ChoreListItem extends ConsumerWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onSnooze;
+  final VoidCallback? onVeto;
+  final VoidCallback? onSkip;
 
   const ChoreListItem({
     super.key,
@@ -23,6 +26,8 @@ class ChoreListItem extends ConsumerWidget {
     this.onEdit,
     this.onDelete,
     this.onSnooze,
+    this.onVeto,
+    this.onSkip,
   });
 
   @override
@@ -31,6 +36,10 @@ class ChoreListItem extends ConsumerWidget {
         chore.dueDate != null &&
         app_date_utils.DateUtils.isOverdue(chore.dueDate!) &&
         !chore.isCompleted;
+    final names = ref.watch(memberNamesProvider);
+    final assigneeNames = chore.assignedToIds
+        .map((id) => names[id] ?? 'Pirate')
+        .toList();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
@@ -55,6 +64,22 @@ class ChoreListItem extends ConsumerWidget {
         endActionPane: ActionPane(
           motion: const ScrollMotion(),
           children: [
+            if (onVeto != null && !chore.isCompleted)
+              SlidableAction(
+                onPressed: (_) => onVeto!(),
+                backgroundColor: AppColors.primarySea,
+                foregroundColor: AppColors.textLight,
+                icon: Icons.gavel,
+                label: 'Veto',
+              ),
+            if (onSkip != null && !chore.isCompleted)
+              SlidableAction(
+                onPressed: (_) => onSkip!(),
+                backgroundColor: AppColors.accentGreen,
+                foregroundColor: AppColors.textInk,
+                icon: Icons.beach_access,
+                label: 'Skip',
+              ),
             if (onSnooze != null && !chore.isCompleted)
               SlidableAction(
                 onPressed: (_) => onSnooze!(),
@@ -186,23 +211,31 @@ class ChoreListItem extends ConsumerWidget {
                 ),
 
                 // Assignee & Photo
-                if (chore.assignedToIds.isNotEmpty)
-                  Container(
-                    width: 32,
-                    height: 32,
-                    margin: const EdgeInsets.only(left: 8),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.backgroundParchment,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.textInk.withValues(alpha: 0.5),
+                if (assigneeNames.isNotEmpty)
+                  Tooltip(
+                    message: assigneeNames.join(', '),
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 32),
+                      height: 32,
+                      margin: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.backgroundParchment,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.textInk.withValues(alpha: 0.5),
+                        ),
                       ),
-                    ),
-                    child: const Icon(
-                      Icons.person,
-                      size: 16,
-                      color: AppColors.textInk,
+                      child: Text(
+                        assigneeNames.length == 1
+                            ? assigneeNames.first[0].toUpperCase()
+                            : '${assigneeNames.first[0].toUpperCase()}+${assigneeNames.length - 1}',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textInk,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
 
