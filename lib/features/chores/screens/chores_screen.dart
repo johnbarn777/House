@@ -1,367 +1,164 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_provider.dart';
-import '../../../core/providers/user_provider.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../providers/chores_provider.dart';
-import '../widgets/chore_list_item.dart';
-import '../widgets/chore_completion_dialog.dart';
-import '../widgets/snooze_chore_dialog.dart';
+import '../../../core/providers/house_members_provider.dart';
+import '../../../core/theme/house_text.dart';
+import '../../../core/theme/house_tokens.dart';
+import '../../../core/widgets/grouped_list.dart';
+import '../../../core/widgets/house_avatar.dart';
+import '../../../core/widgets/section_header.dart';
+import '../../today/today_model.dart';
+import '../../today/widgets/chore_sheet.dart';
 import '../models/chore.dart';
-import 'add_edit_chore_screen.dart';
+import '../providers/chores_provider.dart';
 
+/// Every chore in the house, open ones by due date, then recently finished
+/// ones. Reached from the bottom of Today; each row opens the chore sheet.
 class ChoresScreen extends ConsumerWidget {
   const ChoresScreen({super.key});
 
+  /// How many finished chores to list.
+  static const doneShown = 20;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final choresAsyncValue = ref.watch(choresProvider);
-    final authState = ref.watch(authStateProvider);
-    final currentUser = authState.value;
-    final inventory =
-        ref.watch(currentUserProvider).value?.inventory ?? const {};
-
-    ref.listen(choreControllerProvider, (_, next) {
-      if (next.hasError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('That didn\'t save. Check your connection.'),
-          ),
-        );
-      }
-    });
+    final c = context.colors;
+    final chores = ref.watch(choresProvider);
+    final uid = ref.watch(authStateProvider).value?.uid;
+    final names = ref.watch(memberNamesProvider);
+    final now = DateTime.now();
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundParchment,
-      body: Stack(
-        children: [
-          // Background Texture
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.backgroundParchment,
-                    AppColors.backgroundParchment,
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+      backgroundColor: c.background,
+      appBar: AppBar(title: const Text('All chores')),
+      body: chores.when(
+        loading: () =>
+            const Center(child: CircularProgressIndicator.adaptive()),
+        error: (_, _) =>
+            _message(context, "Couldn't load chores. Check your connection."),
+        data: (list) {
+          if (list.isEmpty) {
+            return _message(
+              context,
+              'No chores yet. Tap + to add the first one.',
+              title: 'All done',
+            );
+          }
+          final open = list.where((c) => !c.isCompleted).toList();
+          final done = list.where((c) => c.isCompleted).toList()
+            ..sort((a, b) {
+              final at = a.completedAt, bt = b.completedAt;
+              if (at == null || bt == null) return at == null ? 1 : -1;
+              return bt.compareTo(at);
+            });
+
+          ListRow row(Chore chore) {
+            final who = _who(chore, uid, names);
+            return ListRow(
+              leading: chore.assignedToIds.length == 1
+                  ? HouseAvatar(
+                      id: chore.assignedToIds.first,
+                      name: names[chore.assignedToIds.first] ?? 'Housemate',
+                      size: 32,
+                    )
+                  : Icon(
+                      chore.assignedToIds.isEmpty
+                          ? Icons.groups_outlined
+                          : Icons.people_outline_rounded,
+                      color: c.inkSecondary,
+                    ),
+              title: chore.title,
+              titleStyle: chore.isCompleted
+                  ? HouseText.body.copyWith(
+                      color: c.inkTertiary,
+                      decoration: TextDecoration.lineThrough,
+                      decorationColor: c.inkTertiary,
+                    )
+                  : null,
+              subtitle: chore.isCompleted
+                  ? [
+                      'Done by ${_name(chore.completedBy, uid, names)}',
+                      if (chore.completedAt != null)
+                        agoLabel(chore.completedAt!, now),
+                    ].join(' · ')
+                  : '${choreMeta(chore, now)} · $who',
+              trailing: Text(
+                '+${chore.points}',
+                style: HouseText.subhead.copyWith(
+                  color: chore.isCompleted ? c.inkTertiary : c.points,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+              onTap: () => openChoreSheet(context, ref, chore),
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s,
+              Space.screen,
+              Space.section,
             ),
-          ),
-
-          SafeArea(
-            child: Column(
-              children: [
-                // Header
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Chores',
-                        style: AppTextStyles.title.copyWith(fontSize: 24),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Content
-                Expanded(
-                  child: choresAsyncValue.when(
-                    data: (chores) {
-                      if (chores.isEmpty) {
-                        return Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.check_circle_outline,
-                                size: 64,
-                                color: AppColors.success.withValues(alpha: 0.5),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'All done',
-                                style: AppTextStyles.moduleTitle.copyWith(
-                                  color: AppColors.success,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Nothing left to do.',
-                                style: AppTextStyles.body,
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-
-                      final activeChores = chores
-                          .where((c) => !c.isCompleted)
-                          .toList();
-                      final completedChores = chores
-                          .where((c) => c.isCompleted)
-                          .toList();
-
-                      return ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-                        children: [
-                          if (activeChores.isNotEmpty) ...[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12.0,
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 4,
-                                    height: 16,
-                                    color: AppColors.accentRed,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'To do',
-                                    style: AppTextStyles.moduleTitle.copyWith(
-                                      fontSize: 16,
-                                      color: AppColors.accentRed,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            ...activeChores.map(
-                              (chore) => _buildChoreItem(
-                                context,
-                                ref,
-                                chore,
-                                currentUser,
-                                inventory,
-                              ),
-                            ),
-                          ],
-
-                          if (completedChores.isNotEmpty) ...[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12.0,
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 4,
-                                    height: 16,
-                                    color: AppColors.textParchment,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Done',
-                                    style: AppTextStyles.moduleTitle.copyWith(
-                                      fontSize: 16,
-                                      color: AppColors.textParchment,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            ...completedChores.map(
-                              (chore) => _buildChoreItem(
-                                context,
-                                ref,
-                                chore,
-                                currentUser,
-                                inventory,
-                              ),
-                            ),
-                          ],
-                        ],
-                      );
-                    },
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.textInk,
-                      ),
-                    ),
-                    error: (error, stack) => Center(
-                      child: Text(
-                        "Couldn't load chores. Check your connection.",
-                        style: AppTextStyles.error,
-                      ),
-                    ),
-                  ),
+            children: [
+              if (open.isNotEmpty) ...[
+                SectionHeader('To do', detail: '${open.length}'),
+                GroupedList(
+                  dividerIndent: Space.l + 32 + Space.m,
+                  children: [for (final chore in open) row(chore)],
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildChoreItem(
-    BuildContext context,
-    WidgetRef ref,
-    Chore chore,
-    dynamic currentUser,
-    Map<String, int> inventory,
-  ) {
-    final uid = currentUser?.uid as String?;
-    final canVeto =
-        uid != null &&
-        chore.assignedToIds.contains(uid) &&
-        (inventory['veto_card'] ?? 0) > 0;
-    final canSkip =
-        uid != null &&
-        chore.repeatSchedule != RepeatSchedule.none &&
-        chore.dueDate != null &&
-        (inventory['skip_pass'] ?? 0) > 0;
-
-    return ChoreListItem(
-      chore: chore,
-      onVeto: canVeto
-          ? () => _confirmAndUse(
-              context,
-              title: 'Use a Pass?',
-              message: 'You will be removed from "${chore.title}".',
-              action: () => ref
-                  .read(choreControllerProvider.notifier)
-                  .useVetoCard(chore.id, uid),
-            )
-          : null,
-      onSkip: canSkip
-          ? () => _confirmAndUse(
-              context,
-              title: 'Use a Skip?',
-              message:
-                  'This occurrence of "${chore.title}" will be skipped to the next date.',
-              action: () => ref
-                  .read(choreControllerProvider.notifier)
-                  .useShoreLeave(chore.id, uid),
-            )
-          : null,
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => AddEditChoreScreen(chore: chore)),
-        );
-      },
-      onEdit: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => AddEditChoreScreen(chore: chore)),
-        );
-      },
-      onDelete: () async {
-        final confirm = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: AppColors.backgroundParchment,
-            title: Text(
-              'Delete this chore?',
-              style: AppTextStyles.cardTitle.copyWith(color: AppColors.textInk),
-            ),
-            content: Text(
-              'This action cannot be undone.',
-              style: AppTextStyles.body,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Cancel', style: AppTextStyles.button),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(
-                  'Delete',
-                  style: AppTextStyles.button.copyWith(color: AppColors.error),
+              if (done.isNotEmpty) ...[
+                const SizedBox(height: Space.section),
+                const SectionHeader('Done'),
+                GroupedList(
+                  dividerIndent: Space.l + 32 + Space.m,
+                  children: [
+                    for (final chore in done.take(doneShown)) row(chore),
+                  ],
                 ),
-              ),
+              ],
             ],
-          ),
-        );
-
-        if (confirm == true) {
-          await ref
-              .read(choreControllerProvider.notifier)
-              .deleteChore(chore.id);
-        }
-      },
-      onSnooze: () async {
-        if (chore.dueDate == null) return;
-
-        final result = await showDialog<Map<String, dynamic>>(
-          context: context,
-          builder: (_) => SnoozeChoreDialog(currentDueDate: chore.dueDate!),
-        );
-
-        if (result != null) {
-          await ref
-              .read(choreControllerProvider.notifier)
-              .snoozeChore(
-                chore.id,
-                result['date'] as DateTime,
-                result['reason'] as String,
-              );
-        }
-      },
-      onCompletionChanged: (value) async {
-        if (value == true) {
-          if (currentUser == null) return;
-          final result = await showDialog<Map<String, String?>>(
-            context: context,
-            builder: (_) => ChoreCompletionDialog(choreId: chore.id),
           );
-
-          if (result != null) {
-            await ref
-                .read(choreControllerProvider.notifier)
-                .completeChore(
-                  chore.id,
-                  currentUser.uid,
-                  photoUrl: result['photoUrl'],
-                  note: result['note'],
-                );
-          }
-        } else {
-          await ref
-              .read(choreControllerProvider.notifier)
-              .uncompleteChore(chore.id);
-        }
-      },
+        },
+      ),
     );
   }
 
-  Future<void> _confirmAndUse(
-    BuildContext context, {
-    required String title,
-    required String message,
-    required Future<bool> Function() action,
-  }) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.backgroundParchment,
-        title: Text(title, style: AppTextStyles.moduleTitle),
-        content: Text(message, style: AppTextStyles.body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTextStyles.button),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Use it', style: AppTextStyles.button),
-          ),
-        ],
+  static String _name(String? id, String? uid, Map<String, String> names) {
+    if (id == null) return 'someone';
+    if (id == uid) return 'you';
+    return names[id] ?? 'Housemate';
+  }
+
+  /// "You", "Anyone", "Sam", "Sam +1".
+  static String _who(Chore c, String? uid, Map<String, String> names) {
+    final ids = c.assignedToIds;
+    if (ids.isEmpty) return 'Anyone';
+    final first = ids.contains(uid) ? 'You' : (names[ids.first] ?? 'Housemate');
+    return ids.length == 1 ? first : '$first +${ids.length - 1}';
+  }
+
+  Widget _message(BuildContext context, String text, {String? title}) {
+    final c = context.colors;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (title != null) ...[
+              Text(title, style: HouseText.title.copyWith(color: c.ink)),
+              const SizedBox(height: Space.s),
+            ],
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: HouseText.subhead.copyWith(color: c.inkSecondary),
+            ),
+          ],
+        ),
       ),
     );
-    if (confirmed != true) return;
-    final ok = await action();
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't use that item. Try again.")),
-      );
-    }
   }
 }

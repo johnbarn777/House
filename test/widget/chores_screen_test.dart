@@ -47,8 +47,12 @@ void main() {
     await tester.pumpWidget(buildScreen([]));
     await tester.pumpAndSettle();
 
+    expect(find.text('All chores'), findsOneWidget);
     expect(find.text('All done'), findsOneWidget);
-    expect(find.text('Nothing left to do.'), findsOneWidget);
+    expect(
+      find.text('No chores yet. Tap + to add the first one.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('splits active and completed chores', (tester) async {
@@ -58,7 +62,7 @@ void main() {
         houseId: 'h',
         title: 'Clean Kitchen',
         assignedToIds: const ['me'],
-        dueDate: DateTime.now().add(const Duration(days: 1)),
+        dueDate: _day(1),
       ),
       Chore(
         id: '2',
@@ -74,10 +78,38 @@ void main() {
 
     expect(find.text('To do'), findsOneWidget);
     expect(find.text('Clean Kitchen'), findsOneWidget);
+    expect(find.text('Tomorrow · You'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('Mow Lawn'), findsOneWidget);
-    // Assignee badge shows the member's initial.
-    expect(find.text('A'), findsOneWidget);
+    expect(find.textContaining('Done by Sam'), findsOneWidget);
+  });
+
+  testWidgets('tapping a chore opens its sheet', (tester) async {
+    await tester.pumpWidget(
+      buildScreen([
+        Chore(
+          id: '1',
+          houseId: 'h',
+          title: 'Clean Kitchen',
+          assignedToIds: const ['me'],
+          dueDate: _day(0),
+          repeatSchedule: RepeatSchedule.weekly,
+          points: 25,
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Clean Kitchen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Done · +25'), findsOneWidget);
+    expect(find.text('Today · Weekly · Yours'), findsOneWidget);
+    expect(find.text('Tomorrow'), findsOneWidget);
+    expect(find.text('Pick a date…'), findsOneWidget);
+    // No Pass or Skip without owning one.
+    expect(find.text('Use a Pass'), findsNothing);
+    expect(find.text('Use a Skip'), findsNothing);
   });
 
   testWidgets('add chore screen offers an assignee picker', (tester) async {
@@ -90,7 +122,8 @@ void main() {
         .push(MaterialPageRoute(builder: (_) => const AddEditChoreScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add Chore'), findsOneWidget);
+    expect(find.text('New chore'), findsOneWidget);
+    expect(find.text('Worth'), findsOneWidget);
     expect(find.text('Assigned to'), findsOneWidget);
     expect(find.widgetWithText(FilterChip, 'Ava'), findsOneWidget);
     expect(find.widgetWithText(FilterChip, 'Sam'), findsOneWidget);
@@ -104,4 +137,10 @@ void main() {
 class FixedHouseIdNotifier extends CurrentHouseIdNotifier {
   @override
   String? build() => 'h';
+}
+
+/// Midnight, [offset] days from today: a date-only due date like the app saves.
+DateTime _day(int offset) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day + offset);
 }

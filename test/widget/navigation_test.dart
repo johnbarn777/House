@@ -101,7 +101,8 @@ void main() {
 
     // Today tab is the start screen.
     expect(find.text('Today'), findsOneWidget);
-    expect(find.text('All done'), findsOneWidget);
+    expect(find.text('All done.'), findsOneWidget);
+    expect(find.text('Good ${_greeting()}, Ava'), findsOneWidget);
     verify(mockUsersRepository.ensureUserProfile(mockUser)).called(1);
     verify(mockNotificationService.requestPermissions()).called(1);
 
@@ -133,4 +134,9 @@ void main() {
     expect(find.text('Reset password'), findsOneWidget);
     expect(find.text('Privacy policy'), findsOneWidget);
   });
+}
+
+String _greeting() {
+  final h = DateTime.now().hour;
+  return h < 12 ? 'morning' : (h < 17 ? 'afternoon' : 'evening');
 }

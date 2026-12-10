@@ -13,6 +13,15 @@ There is no pirate theme. Don't bring back pirate words (doubloons, crew, captai
 4. **Nothing happens silently.** Every Firestore call shows progress. Every change that can be undone offers Undo for 4 seconds.
 5. **Use the platform.** The system font (SF on iOS), grouped lists, sheets with a drag handle, safe areas.
 
+## Brand
+
+- **Mark:** a white house with soft corners and a check mark for a door. Draw it with `HouseLogo` (or `HouseLogoPainter`). Never use a bitmap of it inside the app.
+- **Icon:** the mark on the accent, `#0A6E78`, filling the square. iOS rounds the corners. Android uses `assets/icon/app_icon_foreground.png` on an accent background.
+- **Splash and sign-in:** hero navy `#0F2A33` behind the mark, with white text.
+- **Wordmark:** "House" in the system font, bold, tight tracking (-0.5). There is no custom logotype.
+- **Clear space:** at least a quarter of the mark's size on every side. Smallest in-app size is 28 pt.
+- The PNGs are rendered from the painter (`tool/render_app_icon_test.dart`). Don't edit them by hand.
+
 ## Color
 
 Read colors through `context.colors` (a `HouseColors` ThemeExtension). Never hardcode hex values in widgets.

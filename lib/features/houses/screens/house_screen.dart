@@ -11,6 +11,7 @@ import '../../../core/theme/house_tokens.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/house_avatar.dart';
 import '../../../core/widgets/house_sheet.dart';
+import '../../../core/widgets/house_switcher.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/points_pill.dart';
 import '../../../core/widgets/section_header.dart';
@@ -98,7 +99,7 @@ class _Header extends ConsumerWidget {
               if (houses.length > 1)
                 InkWell(
                   borderRadius: BorderRadius.circular(8),
-                  onTap: () => _switchHouse(context, ref),
+                  onTap: () => showHouseSwitcher(context, ref),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       minHeight: Sizes.minTouch,
@@ -137,32 +138,6 @@ class _Header extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _switchHouse(BuildContext context, WidgetRef ref) async {
-    final currentId = ref.read(currentHouseIdProvider);
-    final picked = await showHouseSheet<String>(
-      context: context,
-      title: 'Your houses',
-      builder: (sheet) => GroupedList(
-        color: sheet.colors.surfaceSecondary,
-        children: [
-          for (final h in houses)
-            ListRow(
-              title: h.houseName,
-              subtitle:
-                  '${h.members.length} ${h.members.length == 1 ? 'person' : 'people'}',
-              trailing: h.id == currentId
-                  ? Icon(Icons.check_rounded, color: sheet.colors.accent)
-                  : null,
-              onTap: () => Navigator.pop(sheet, h.id),
-            ),
-        ],
-      ),
-    );
-    if (picked != null) {
-      ref.read(currentHouseIdProvider.notifier).setHouseId(picked);
-    }
   }
 
   Future<void> _invite(BuildContext context, House house) {

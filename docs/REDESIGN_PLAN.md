@@ -36,7 +36,7 @@ Each phase builds, passes its tests and runs on its own.
 
 ### Phase 1: Foundation (theme, shell, removing pirate)
 
-**Status: done on `redesign/today-house`, not yet committed.** Changes from the plan below:
+**Status: done, committed as `78e92dd` on `redesign/today-house`.** Changes from the plan below:
 - `ParchmentCard`, `PlankContainer` and `NeonButton` are kept, restyled as plain cards and a pill button, until the screens that use them are rebuilt. The rest of the old widgets are deleted.
 - Today still shows the old chores list, restyled. Phase 2 replaces it.
 - Dark mode is defined but stays off (`ThemeMode.light`) until the older screens stop using fixed light colors.
@@ -49,7 +49,31 @@ Each phase builds, passes its tests and runs on its own.
 - New `ScaffoldWithNavBar`: 2 tabs plus the floating + button. Routes: `/today`, `/house`, `/house/fridge`, `/settings`, `/start`.
 - Remove pirate copy everywhere (about 30 files in `lib/` mention it). `memberNamesProvider` falls back to "Housemate" instead of "Pirate".
 
+### Phase 1b: Brand (logo and app icon)
+
+**Status: done on `redesign/today-house`.** The old logo (a galaxy inside a house outline, with "House" lettered under it) no longer fit the plain look.
+- **Mark:** a white house with soft corners, and a teal check mark where the door would be. House plus done, which is what the app is for. No lettering inside the icon.
+- **Color:** the icon background is the accent, `#0A6E78`. The splash and sign-in background is the hero navy, `#0F2A33`. Gold stays for points only, not the brand.
+- **One source:** `HouseLogoPainter` in `lib/core/widgets/house_logo.dart` draws the mark in a 1024 × 1024 grid. `HouseLogo` shows it in the app. `tool/render_app_icon_test.dart` renders the PNGs from the same painter, so the icon and the in-app logo can't drift apart.
+- **Files:** `assets/icon/app_icon.png` (iOS, opaque, square), `assets/icon/app_icon_foreground.png` (Android adaptive foreground, glyph at 68% so it sits inside the safe zone), `assets/images/logo.png` (rounded corners).
+- **Platform icons** regenerated with `flutter_launcher_icons`. Revert its change to `ios/Runner.xcodeproj/project.pbxproj`: it sets `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` to `AppIcon`, a known bug in that package.
+- **Launch screens** (iOS storyboard, Android `launch_background`) go from white to the splash navy, so a cold start doesn't flash white.
+- **Sign-in** shows the mark above the card. The splash shows it large with the word "House" under it.
+
+To change the mark: edit `HouseLogoPainter`, then run
+`flutter test tool/render_app_icon_test.dart` and `dart run flutter_launcher_icons`.
+
 ### Phase 2: Today
+
+**Status: built on `redesign/today-house`, not yet committed.** Changes from the plan below:
+- The chore sheet is a bottom sheet, not its own route. `/today?chore=<id>` opens it, and notification taps now use that link (a piece of Phase 6 done early).
+- Unassigned chores count as yours on Today. Overdue means due on an earlier day, because most due dates have no time.
+- Added **All chores** (`/today/all`) at the bottom of Today: everyone's chores, open and recently done, each opening the same sheet. It replaces the old Chores list.
+- *Around the house* shows chores others finished in the last 24 hours. New notes join it in Phase 3.
+- Undo after Done takes the points back, and balances never go below zero, so Done → Undo can't be used to farm points.
+- The editor got a **Worth** picker (5, 10, 15, 25, 40). The rest of the editor waits for Phase 4.
+- Deleted `snooze_chore_dialog.dart` and `chore_list_item.dart`. `ChoreCompletionDialog` stays for "Done, with a photo or note".
+- Not yet checked on a device while signed in: the Simulator only reaches sign-in without an account.
 - `todayProvider`: a pure function from (my chores, now, done state) to `{hero, heroKind: next|overdue|clear, alsoToday, thisWeek, earnedToday}`. Unit-tested.
 - `TodayScreen`: header (house switcher, points pill, date, greeting), hero card, *Also today*, *This week*, *Around the house* (chores completed by others in the last 24 h plus new notes).
 - `ChoreSheet` (route `/today?chore=<id>`): Done · +N / Undo, snooze chips (1 hour, Tonight, Tomorrow, Pick a date…), Pass, Skip (repeating chores only), an optional photo or note on completion. Reuses the logic in the existing dialogs. The dialogs themselves are deleted.
@@ -91,6 +115,7 @@ Each phase builds, passes its tests and runs on its own.
 | Phase | Depends on | Rough size |
 |---|---|---|
 | 1 Foundation | none | M |
+| 1b Brand | 1 | S |
 | 2 Today | 1 | L |
 | 3 House | 1 | L |
 | 4 + sheet | 1 | M |

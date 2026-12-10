@@ -6,10 +6,6 @@ import '../models/chore.dart';
 import '../repositories/chores_repository.dart';
 import '../../gamification/services/gamification_service.dart';
 
-/// Points and doubloons earned for completing a chore.
-const int chorePoints = 10;
-const int choreDoubloons = 5;
-
 // Provides the list of chores for the current house
 final choresProvider = StreamProvider<List<Chore>>((ref) {
   final houseId = ref.watch(currentHouseIdProvider);
@@ -58,8 +54,8 @@ class ChoreController extends AsyncNotifier<void> {
             .read(gamificationServiceProvider)
             .awardPoints(
               userId: userId,
-              points: chorePoints,
-              doubloons: choreDoubloons,
+              points: chore.points,
+              doubloons: chore.points,
               reason: 'Completed chore: ${chore.title}',
             );
       } catch (e) {
@@ -68,8 +64,30 @@ class ChoreController extends AsyncNotifier<void> {
     });
   }
 
-  Future<void> uncompleteChore(String choreId) =>
-      _run(() => _repo.uncompleteChore(choreId));
+  /// Reopens a finished chore and takes back the points it earned, so
+  /// Done followed by Undo leaves the balance where it was.
+  Future<void> uncompleteChore(String choreId) {
+    return _run(() async {
+      final chore = await _repo.getChore(choreId);
+      if (chore == null || !chore.isCompleted) return;
+      await _repo.uncompleteChore(choreId);
+      final by = chore.completedBy;
+      if (by == null) return;
+      try {
+        await ref
+            .read(gamificationServiceProvider)
+            .awardPoints(
+              userId: by,
+              points: -chore.points,
+              doubloons: -chore.points,
+              reason: 'Undid chore: ${chore.title}',
+            );
+      } catch (e) {
+        // Someone else's balance can't be written from this device.
+        debugPrint('Gamification error: $e');
+      }
+    });
+  }
 
   Future<void> snoozeChore(
     String choreId,
@@ -77,8 +95,8 @@ class ChoreController extends AsyncNotifier<void> {
     String reason,
   ) => _run(() => _repo.snoozeChore(choreId, newDueDate, reason));
 
-  /// Spends a Veto Card to drop the user from a chore.
-  Future<bool> useVetoCard(String choreId, String userId) async {
+  /// Spends a Pass (`veto_card`) to drop the user from a chore.
+  Future<bool> usePass(String choreId, String userId) async {
     final consumed = await ref
         .read(gamificationServiceProvider)
         .consumeItem(userId: userId, itemId: 'veto_card');
@@ -87,8 +105,8 @@ class ChoreController extends AsyncNotifier<void> {
     return !state.hasError;
   }
 
-  /// Spends a Shore Leave pass to skip this occurrence of a repeating chore.
-  Future<bool> useShoreLeave(String choreId, String userId) async {
+  /// Spends a Skip (`skip_pass`) to skip this occurrence of a repeating chore.
+  Future<bool> useSkip(String choreId, String userId) async {
     final consumed = await ref
         .read(gamificationServiceProvider)
         .consumeItem(userId: userId, itemId: 'skip_pass');

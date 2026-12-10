@@ -89,9 +89,7 @@ class HousesCard extends ConsumerWidget {
             Text(
               "You're not in a house yet.",
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodyLight.copyWith(
-                fontStyle: FontStyle.italic,
-              ),
+              style: AppTextStyles.caption,
             )
           else
             ...houses.map((house) {

@@ -88,7 +88,7 @@ class _ChoreCompletionDialogState extends ConsumerState<ChoreCompletionDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Complete Chore', style: AppTextStyles.cardTitle),
+            Text('Add a photo or note', style: AppTextStyles.cardTitle),
             const SizedBox(height: 20),
 
             // Photo Section
@@ -140,10 +140,10 @@ class _ChoreCompletionDialogState extends ConsumerState<ChoreCompletionDialog> {
             TextField(
               controller: _noteController,
               decoration: InputDecoration(
-                hintText: 'Add a note (optional)...',
-                hintStyle: AppTextStyles.bodyLight,
+                hintText: 'Add a note (optional)',
+                hintStyle: AppTextStyles.caption,
                 filled: true,
-                fillColor: AppColors.surfaceWood,
+                fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide.none,
@@ -164,7 +164,7 @@ class _ChoreCompletionDialogState extends ConsumerState<ChoreCompletionDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text('Cancel', style: AppTextStyles.bodyLight),
+                    child: Text('Cancel', style: AppTextStyles.body),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
@@ -173,7 +173,7 @@ class _ChoreCompletionDialogState extends ConsumerState<ChoreCompletionDialog> {
                       backgroundColor: AppColors.primarySea,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text('Complete'),
+                    child: const Text('Done'),
                   ),
                 ],
               ),

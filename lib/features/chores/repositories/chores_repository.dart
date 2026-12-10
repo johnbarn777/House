@@ -66,6 +66,7 @@ class ChoresRepository {
         assignedToIds: chore.assignedToIds,
         dueDate: _nextDueDate(chore),
         repeatSchedule: chore.repeatSchedule,
+        points: chore.points,
       );
       final nextRef = await _firestore
           .collection('chores')

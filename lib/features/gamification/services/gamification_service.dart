@@ -27,9 +27,10 @@ class GamificationService {
 
       final user = UserProfile.fromFirestore(userDoc);
 
+      // Negative amounts (undoing a chore) never take a balance below zero.
       final updatedUser = {
-        'doubloons': user.doubloons + doubloons,
-        'lifetimePoints': user.lifetimePoints + points,
+        'doubloons': (user.doubloons + doubloons).clamp(0, 1 << 31),
+        'lifetimePoints': (user.lifetimePoints + points).clamp(0, 1 << 31),
       };
 
       final txRecord = TransactionRecord(

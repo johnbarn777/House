@@ -23,6 +23,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
   DateTime? _selectedDate;
   RepeatSchedule _repeatSchedule = RepeatSchedule.none;
   late Set<String> _assignees;
+  late int _points;
   bool _isSaving = false;
 
   @override
@@ -34,6 +35,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
     );
     _selectedDate = widget.chore?.dueDate;
     _repeatSchedule = widget.chore?.repeatSchedule ?? RepeatSchedule.none;
+    _points = widget.chore?.points ?? defaultChorePoints;
     final existing = widget.chore?.assignedToIds;
     final me = ref.read(authStateProvider).value?.uid;
     _assignees = existing != null ? existing.toSet() : {if (me != null) me};
@@ -91,6 +93,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
       photoUrl: widget.chore?.photoUrl,
       completionNote: widget.chore?.completionNote,
       snoozeHistory: widget.chore?.snoozeHistory ?? const [],
+      points: _points,
     );
 
     setState(() => _isSaving = true);
@@ -154,10 +157,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
               _assignees.isEmpty
                   ? 'Nobody assigned: anyone in the house can pick it up.'
                   : "Whoever it's assigned to gets reminders.",
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textParchment,
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textParchment),
             ),
           ],
         );
@@ -167,11 +167,52 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
     );
   }
 
+  Widget _buildPointsPicker() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Worth',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textInk,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final value in chorePointOptions)
+              ChoiceChip(
+                label: Text('$value'),
+                selected: _points == value,
+                onSelected: (_) => setState(() => _points = value),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Points for whoever does it. Bigger jobs are worth more.',
+          style: TextStyle(fontSize: 12, color: AppColors.textParchment),
+        ),
+      ],
+    );
+  }
+
+  static String _repeatLabel(RepeatSchedule schedule) => switch (schedule) {
+    RepeatSchedule.none => "Doesn't repeat",
+    RepeatSchedule.daily => 'Every day',
+    RepeatSchedule.weekly => 'Every week',
+    RepeatSchedule.monthly => 'Every month',
+  };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.chore == null ? 'Add Chore' : 'Edit Chore'),
+        title: Text(widget.chore == null ? 'New chore' : 'Edit chore'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -199,7 +240,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
                 controller: _descriptionController,
                 style: const TextStyle(color: AppColors.textInk),
                 decoration: const InputDecoration(
-                  labelText: 'Description (Optional)',
+                  labelText: 'Details (optional)',
                   hintText: 'Add details...',
                 ),
                 maxLines: 3,
@@ -216,19 +257,6 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
                       const Duration(days: 365),
                     ),
                     lastDate: DateTime.now().add(const Duration(days: 365)),
-                    builder: (context, child) {
-                      return Theme(
-                        data: ThemeData.dark().copyWith(
-                          colorScheme: const ColorScheme.dark(
-                            primary: AppColors.primarySea,
-                            onPrimary: Colors.white,
-                            surface: AppColors.surfaceWood,
-                            onSurface: Colors.white,
-                          ),
-                        ),
-                        child: child!,
-                      );
-                    },
                   );
                   if (picked != null) {
                     setState(() => _selectedDate = picked);
@@ -252,7 +280,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
                       const SizedBox(width: 12),
                       Text(
                         _selectedDate == null
-                            ? 'Select Due Date (Optional)'
+                            ? 'Due date (optional)'
                             : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
                         style: TextStyle(
                           fontSize: 16,
@@ -271,7 +299,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
               // Repeat Schedule Dropdown
               DropdownButtonFormField<RepeatSchedule>(
                 initialValue: _repeatSchedule,
-                dropdownColor: AppColors.surfaceWood,
+                dropdownColor: Colors.white,
                 decoration: const InputDecoration(
                   labelText: 'Repeat',
                   prefixIcon: Icon(
@@ -283,7 +311,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
                   return DropdownMenuItem(
                     value: schedule,
                     child: Text(
-                      schedule.name.toUpperCase(),
+                      _repeatLabel(schedule),
                       style: const TextStyle(color: AppColors.textInk),
                     ),
                   );
@@ -295,6 +323,8 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
 
               const SizedBox(height: 16),
               _buildAssigneePicker(),
+              const SizedBox(height: 16),
+              _buildPointsPicker(),
 
               const SizedBox(height: 32),
               ElevatedButton(
@@ -305,9 +335,7 @@ class _AddEditChoreScreenState extends ConsumerState<AddEditChoreScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(
-                        widget.chore == null ? 'Create Chore' : 'Save Changes',
-                      ),
+                    : Text(widget.chore == null ? 'Add chore' : 'Save'),
               ),
             ],
           ),

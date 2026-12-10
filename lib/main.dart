@@ -18,6 +18,7 @@ import 'features/fridge/screens/add_edit_fridge_item_screen.dart';
 import 'features/fridge/models/fridge_item.dart';
 import 'features/chores/models/chore.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'features/today/today_screen.dart';
 import 'core/models/house.dart';
 import 'core/navigation/app_shell.dart';
 import 'core/services/notification_service.dart';
@@ -53,7 +54,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/today',
-            builder: (context, state) => const ChoresScreen(),
+            builder: (context, state) =>
+                TodayScreen(choreId: state.uri.queryParameters['chore']),
+            routes: [
+              GoRoute(
+                path: 'all',
+                parentNavigatorKey: _rootNavigatorKey,
+                builder: (context, state) => const ChoresScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: '/house',
@@ -123,9 +132,17 @@ class _MyAppState extends ConsumerState<MyApp> {
       await notificationService.syncChoreReminders(chores, user.uid);
     }
 
-    notificationService.onNotificationTap.listen((_) {
+    // The payload is the chore id; Today opens that chore's sheet.
+    notificationService.onNotificationTap.listen((choreId) {
       if (ref.read(authStateProvider).value != null) {
-        ref.read(routerProvider).go('/today');
+        ref
+            .read(routerProvider)
+            .go(
+              Uri(
+                path: '/today',
+                queryParameters: {'chore': choreId},
+              ).toString(),
+            );
       }
     });
   }
