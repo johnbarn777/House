@@ -65,7 +65,7 @@ To change the mark: edit `HouseLogoPainter`, then run
 
 ### Phase 2: Today
 
-**Status: built on `redesign/today-house`, not yet committed.** Changes from the plan below:
+**Status: done, committed as `afd34ea` on `redesign/today-house`.** Changes from the plan below:
 - The chore sheet is a bottom sheet, not its own route. `/today?chore=<id>` opens it, and notification taps now use that link (a piece of Phase 6 done early).
 - Unassigned chores count as yours on Today. Overdue means due on an earlier day, because most due dates have no time.
 - Added **All chores** (`/today/all`) at the bottom of Today: everyone's chores, open and recently done, each opening the same sheet. It replaces the old Chores list.
@@ -81,6 +81,17 @@ To change the mark: edit `HouseLogoPainter`, then run
 - The "All done" card: what you earned today, the next chore, and a link to Rewards if you can afford something.
 
 ### Phase 3: House
+
+**Status: done on `redesign/today-house`.** Changes from the plan below:
+- Section order is pinned notes, People, Shopping list, Notes, You: what everyone must know first, your own things last.
+- People counts the past 7 days rather than the calendar week, so Monday doesn't read as zero for everyone. Tapping a person opens their next chore.
+- Notes open a sheet (pin or unpin for anyone; edit and delete for the author). Notes with no title show their text as the title.
+- Ticking a shopping item marks it bought and back in stock, with Undo. Marking an item Low or Out in the Fridge puts it on the list.
+- The Fridge page is one list grouped by where things live, with a cart button per row and a sheet for stock, edit and delete. Its old Shopping tab is gone; the list lives on House.
+- Settings is now "Profile and account": photo, name and free time save one field at a time; houses switch with a tap; sign out asks first. Account deletion is unchanged.
+- The app-wide segmented control now marks the selection in the accent color; white-on-grey vanished on white sheets.
+- **Moved later:** remembering the last house you opened (needs a storage package; Phase 6), a share link on the invite sheet (needs a share package; Phase 6), and new notes in Today's *Around the house* (Phase 6).
+
 - `HouseScreen`, rewritten: house name and member count, invite button → `InviteSheet` (code, copy, share link), pinned note, People (weekly done count, next chore, points; sorted), Fridge shopping list (check off; "See everything" → inventory), Notes, and a *You* section (reminders, account → `/settings`).
 - `HouseSwitcherSheet`, opened from the Today header. Saves `lastHouseId`.
 - Simplify `FridgeScreen` into a pushed inventory page. Restyle `SettingsScreen` and its cards (keep account deletion and Apple token revocation as they are).

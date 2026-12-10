@@ -55,6 +55,9 @@ void main() {
     mockUsersRepository = MockUsersRepository();
 
     when(mockUser.uid).thenReturn('me');
+    when(mockUser.email).thenReturn('ava@example.com');
+    when(mockUser.displayName).thenReturn('Ava Stone');
+    when(mockUser.photoURL).thenReturn(null);
     when(
       mockAuthRepository.authStateChanges,
     ).thenAnswer((_) => Stream.value(mockUser));
@@ -120,11 +123,13 @@ void main() {
 
     // Settings opens from House as a pushed page.
     await tester.scrollUntilVisible(
-      find.text('Settings'),
+      find.text('Profile and account'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Settings'));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile and account'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Delete account'),

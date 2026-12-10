@@ -231,10 +231,12 @@ class AppTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected)
-                ? c.surface
+                ? c.accent
                 : c.surfaceSecondary,
           ),
-          foregroundColor: WidgetStatePropertyAll(c.ink),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? c.onAccent : c.ink,
+          ),
           side: const WidgetStatePropertyAll(BorderSide.none),
         ),
       ),

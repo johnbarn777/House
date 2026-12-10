@@ -2,68 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/houses_provider.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/house_text.dart';
+import '../../../core/theme/house_tokens.dart';
 import '../widgets/account_card.dart';
 import '../widgets/houses_card.dart';
 import '../widgets/profile_card.dart';
 
+/// Profile, houses and account, as one grouped page pushed from House.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authStateProvider);
-    final housesAsyncValue = ref.watch(housesProvider);
+    final c = context.colors;
+    final user = ref.watch(authStateProvider).value;
+    final housesAsync = ref.watch(housesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: Column(
-        children: [
-          Expanded(
-            child: authState.when(
-              data: (user) {
-                if (user == null) {
-                  return const Center(child: Text('Not signed in'));
-                }
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                  children: [
-                    ProfileCard(
-                      user: user,
-                      onSignOut: () {
-                        ref.read(authRepositoryProvider).signOut();
-                      },
-                    ),
-                    housesAsyncValue.when(
-                      data: (houses) =>
-                          HousesCard(userId: user.uid, houses: houses),
-                      loading: () => const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.textInk,
-                        ),
-                      ),
-                      error: (error, stack) => Center(
-                        child: Text(
-                          "Couldn't load your houses.",
-                          style: AppTextStyles.error,
-                        ),
-                      ),
-                    ),
-                    const AccountCard(),
-                  ],
-                );
-              },
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.textInk),
+      backgroundColor: c.background,
+      appBar: AppBar(title: const Text('Profile and account')),
+      body: user == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s,
+                Space.screen,
+                Space.section + MediaQuery.paddingOf(context).bottom,
               ),
-              error: (error, stack) => Center(
-                child: Text('Error: $error', style: AppTextStyles.error),
-              ),
+              children: [
+                ProfileCard(user: user),
+                const SizedBox(height: Space.section),
+                housesAsync.when(
+                  data: (houses) =>
+                      HousesCard(userId: user.uid, houses: houses),
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(Space.xl),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (_, _) => Text(
+                    "Couldn't load your houses.",
+                    style: HouseText.subhead.copyWith(color: c.danger),
+                  ),
+                ),
+                const SizedBox(height: Space.section),
+                const AccountCard(),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

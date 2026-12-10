@@ -46,6 +46,7 @@ class ListRow extends StatelessWidget {
     this.showChevron = false,
     this.titleStyle,
     this.destructive = false,
+    this.subtitleMaxLines,
     super.key,
   });
 
@@ -57,6 +58,9 @@ class ListRow extends StatelessWidget {
   final bool showChevron;
   final TextStyle? titleStyle;
   final bool destructive;
+
+  /// Trims the subtitle with an ellipsis past this many lines.
+  final int? subtitleMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +96,10 @@ class ListRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
+                        maxLines: subtitleMaxLines,
+                        overflow: subtitleMaxLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: HouseText.footnote.copyWith(
                           color: c.inkSecondary,
                         ),
