@@ -39,13 +39,13 @@ Create the app (bundle ID from step 1), then fill in:
 
 | Field | Suggested value |
 | --- | --- |
-| Name | "House" is almost certainly taken. Try something like **House: Chores & Crew** |
-| Subtitle | Split chores. Keep the ship afloat. |
+| Name | "House" is almost certainly taken. Try something like **House: Shared Chores** |
+| Subtitle | Chores, shopping and notes, shared. |
 | Category | Lifestyle (secondary: Productivity) |
 | Age rating | 4+ (no objectionable content; house notes are private to the house) |
 | Privacy Policy URL | https://house-backend.web.app/privacy.html |
 | Support URL | https://house-backend.web.app/support.html |
-| Price | Free, no in-app purchases (doubloons are earned only) |
+| Price | Free, no in-app purchases (points are earned only) |
 
 **App Privacy (nutrition label).** No tracking. Data linked to the user, used only for App Functionality:
 - Contact Info → Email Address
@@ -83,9 +83,9 @@ Upload `build/ios/ipa/*.ipa` with the Transporter app, or open `build/ios/archiv
 
 **Broken features fixed**
 - Joining a house by code was blocked by Firestore rules.
-- Crew list showed raw user IDs; names now come from profiles (rules allow housemates to read profiles, which no longer hold email).
-- Profiles were never created on sign-up, so points and doubloons silently failed. Name edits were saved to a field the app didn't read.
-- Chores couldn't be assigned to anyone; there's now a crew picker.
+- The housemates list showed raw user IDs; names now come from profiles (rules allow housemates to read profiles, which no longer hold email).
+- Profiles were never created on sign-up, so points silently failed. Name edits were saved to a field the app didn't read.
+- Chores couldn't be assigned to anyone; there's now a picker for who does it.
 - Reminders only fired on the device that created a chore, for every chore. They now sync on every device for chores assigned to that person, within iOS's 64-notification limit, and tapping one opens the Chores tab.
 - Undoing a repeating chore left a duplicate next occurrence; completing an overdue repeating chore created another overdue one.
 - Veto Card and Shore Leave could be bought but not used. Swipe a chore left to use them.
@@ -94,7 +94,7 @@ Upload `build/ios/ipa/*.ipa` with the Transporter app, or open `build/ios/archiv
 
 ## Known limitations (fine for v1, worth a follow-up)
 
-- Points and doubloons are written by the client, so a determined user could edit their own balance. Moving awards into a Cloud Function would fix that.
+- Points are written by the client, so a determined user could edit their own balance. Moving awards into a Cloud Function would fix that.
 - `functions/index.js` targets an old data model (`nextDueAt`, sub-collection chores) and isn't used by the app. Don't deploy it as-is.
 - Anyone with a house's 6-character code can join it. Fine for roommates, but there's no way to remove a member or rotate the code yet.
 - The icon is upscaled from a 681 px logo. A 1024 px original would be sharper.

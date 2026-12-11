@@ -6,6 +6,9 @@ class UserProfile {
   final String? displayName;
   final String? photoURL;
   final String? scheduleDescription;
+
+  /// Points you can spend on Rewards. Stored as `doubloons`, an older name
+  /// kept so existing accounts don't need migrating.
   final int doubloons;
   final int lifetimePoints;
   final Map<String, int> inventory;

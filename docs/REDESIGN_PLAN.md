@@ -1,7 +1,7 @@
 # House redesign: build plan
 
 Design: [House redesign canvas](https://claude.ai/artifact/3fDMQqFgdFfWTDh22WPefU) (4 screens; screen 3 is an interactive prototype).
-Status: Phases 1–7 are built on `redesign/today-house`. Each phase below says where it stands.
+Status: all eight phases are built on `redesign/today-house`. Each phase below says where it stands.
 
 ## What changes
 
@@ -39,7 +39,7 @@ Each phase builds, passes its tests and runs on its own.
 **Status: done, committed as `78e92dd` on `redesign/today-house`.** Changes from the plan below:
 - `ParchmentCard`, `PlankContainer` and `NeonButton` are kept, restyled as plain cards and a pill button, until the screens that use them are rebuilt. The rest of the old widgets are deleted.
 - Today still shows the old chores list, restyled. Phase 2 replaces it.
-- Dark mode is defined but stays off (`ThemeMode.light`) until the older screens stop using fixed light colors.
+- Dark mode is defined but stays off (`ThemeMode.light`) until the older screens stop using fixed light colors. (Turned on in Phase 8.)
 - `/start` moves to Phase 5. A user with no house sees a "Join or start a house" message on House.
 - `flutter build ios --simulator` fails on Xcode 27 (Flutter.framework architectures). `xcodebuild` on `ios/Runner.xcworkspace` builds fine.
 - `design-system/MASTER.md`: tokens from the canvas. CLAUDE.md requires this file and it doesn't exist yet.
@@ -148,7 +148,7 @@ To change the mark: edit `HouseLogoPainter`, then run
 
 ### Phase 7: Rewards
 
-**Status: done on `redesign/today-house`, both 7a and 7b.** Changes from the plan below:
+**Status: done, committed as `b7324d0` on `redesign/today-house`, both 7a and 7b.** Changes from the plan below:
 - **Rewards sheet** (`lib/features/rewards/`): your balance and lifetime points, then Pass (150) and Skip (500), each showing how many you have. Buying takes two taps, App Store style: tap the price, it turns into Buy, tap again. You can't tap a price you can't afford. It opens from the points pill, the "All done" card and House → Rewards. The Quartermaster dialog is deleted.
 - **Snooze Token is gone from the store.** Snoozing is free since Phase 2, so buying one did nothing. Any tokens already in people's inventories are left alone.
 - **Time off** (`lib/features/time_off/`): `awayUntil` on the user profile holds the day you're back.
@@ -165,6 +165,22 @@ To change the mark: edit `HouseLogoPainter`, then run
 - 7b (optional, new feature). **Time off**: `awayUntil` on the user profile. While you're away, your chores show for everyone, your reminders stop, and Today shows the time-off card. Needs a rules change and a new repository method.
 
 ### Phase 8: Checks
+
+**Status: done on `redesign/today-house`.** What changed:
+- **Dark mode is on.** The app follows the phone's setting. The old light-only palette (`AppColors`, `AppTextStyles`) is deleted, and the photo-or-note dialog shown when finishing a chore now uses the House tokens. Toasts are a step lighter in dark mode so they stand out from dark cards.
+- **Contrast:** every text color pair passes 4.5:1 in both modes except the tertiary gray in light mode (3.3:1). Finished chores used it for text, so they now use the secondary gray (5.3:1); the strike-through still marks them done. The tertiary gray is still used for chevrons and checkbox outlines, which pass the 3:1 bar for non-text.
+- **New test, `test/widget/accessibility_test.dart`:** runs Flutter's tap-target (44 pt), button-label and text-contrast checks on Today, House, Rewards and Time off, in light and dark mode, top and bottom of each screen. I confirmed it fails when a color is made too light.
+- **Pirate leftovers removed:**
+  - The README's pirate section, replaced with a short design note.
+  - The pubspec description.
+  - The suggested App Store name and subtitle in `docs/APP_STORE_RELEASE.md`.
+  - Code comments, and the unused `captainId`, `bilgeRatId` and `activeEvent` fields on `House`.
+  - Dead files: `NeonButton`, `ParchmentCard`, `PlankContainer`, `WeekCycle` and the old `NoteListItem`.
+  - The points field is still stored as `doubloons` so existing accounts keep their balance. Only the Dart name says so.
+- **Not fixed: users can edit their own points.** The Firestore rule lets a signed-in user write any field on their own profile, and the app itself writes both the points and the transaction record, so no rule can tell a real award from a fake one. The fix is to award and spend points in a Cloud Function and lock those fields in the rules. That's a server change with its own deploy, left as a follow-up.
+- **Not done here:** invite links that open the app (`/join/<code>`, from Phase 5) need Associated Domains on the Apple developer account and an `apple-app-site-association` file on Firebase Hosting, so invites still share the code as text.
+
+The original plan for this phase:
 - Rewrite `navigation_test`, `chores_screen_test` → `today_screen_test`, and add `house_screen_test`, `add_sheet_test`. Keep the existing repository and unit tests passing.
 - The CLAUDE.md checklist: 44 pt touch targets, loading states for every Firestore call, contrast ≥ 4.5:1 in light **and** dark, safe areas, AnimationController transitions (sheet, toast, hero swap, check-off).
 - Run each phase in the iOS Simulator and compare it against the canvas.

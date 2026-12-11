@@ -70,9 +70,9 @@ class ChoresScreen extends ConsumerWidget {
               title: chore.title,
               titleStyle: chore.isCompleted
                   ? HouseText.body.copyWith(
-                      color: c.inkTertiary,
+                      color: c.inkSecondary,
                       decoration: TextDecoration.lineThrough,
-                      decorationColor: c.inkTertiary,
+                      decorationColor: c.inkSecondary,
                     )
                   : null,
               subtitle: chore.isCompleted
@@ -85,7 +85,7 @@ class ChoresScreen extends ConsumerWidget {
               trailing: Text(
                 '+${chore.points}',
                 style: HouseText.subhead.copyWith(
-                  color: chore.isCompleted ? c.inkTertiary : c.points,
+                  color: chore.isCompleted ? c.inkSecondary : c.points,
                   fontWeight: FontWeight.w600,
                 ),
               ),

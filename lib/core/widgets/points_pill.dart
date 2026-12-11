@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/house_text.dart';
 import '../theme/house_tokens.dart';
 
-/// The points coin, drawn rather than an emoji or a pirate asset.
+/// The points coin, drawn rather than an emoji or an image asset.
 class CoinIcon extends StatelessWidget {
   const CoinIcon({this.size = 22, super.key});
 

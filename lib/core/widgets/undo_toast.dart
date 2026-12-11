@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/house_text.dart';
@@ -92,7 +93,7 @@ class _UndoToastState extends State<_UndoToast>
           child: Semantics(
             liveRegion: true,
             child: Material(
-              color: const Color(0xFF1C1C1E),
+              color: AppTheme.toastColor(Theme.of(context).brightness),
               shape: const StadiumBorder(),
               elevation: 6,
               child: ConstrainedBox(

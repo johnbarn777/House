@@ -10,6 +10,13 @@ class AppTheme {
   /// Kept for callers that predate light/dark support.
   static ThemeData get theme => light;
 
+  /// Toasts stay dark in both modes, a step lighter in dark mode so they
+  /// still stand out from dark surfaces.
+  static Color toastColor(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? const Color(0xFF3A3A3C)
+      : const Color(0xFF1C1C1E);
+
   static ThemeData _build(Brightness brightness, HouseColors c) {
     final scheme =
         ColorScheme.fromSeed(
@@ -200,7 +207,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: toastColor(brightness),
         contentTextStyle: HouseText.subhead.copyWith(color: Colors.white),
         actionTextColor: const Color(0xFF7FD3D9),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),

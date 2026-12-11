@@ -649,9 +649,9 @@ class _ChoreRow extends StatelessWidget {
                     Text(
                       chore.title,
                       style: HouseText.body.copyWith(
-                        color: done ? c.inkTertiary : c.ink,
+                        color: done ? c.inkSecondary : c.ink,
                         decoration: done ? TextDecoration.lineThrough : null,
-                        decorationColor: c.inkTertiary,
+                        decorationColor: c.inkSecondary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -670,7 +670,7 @@ class _ChoreRow extends StatelessWidget {
               child: Text(
                 '+${chore.points}',
                 style: HouseText.subhead.copyWith(
-                  color: done ? c.inkTertiary : c.points,
+                  color: done ? c.inkSecondary : c.points,
                   fontWeight: FontWeight.w600,
                 ),
               ),

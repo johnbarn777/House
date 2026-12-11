@@ -38,7 +38,7 @@ class UsersRepository {
   }
 
   /// Creates the profile document on first sign-in so gamification and
-  /// crew names work for every account, not only ones that edited a profile.
+  /// housemates' names work for every account, not only ones that edited a profile.
   /// Housemates can read this document, so it holds no email address.
   Future<void> ensureUserProfile(User user) async {
     final ref = _firestore.collection('users').doc(user.uid);

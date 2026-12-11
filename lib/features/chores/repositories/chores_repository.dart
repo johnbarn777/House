@@ -127,7 +127,7 @@ class ChoresRepository {
   }
 
   /// Skips the current occurrence of a repeating chore by moving it to the
-  /// next due date without completing it (Shore Leave).
+  /// next due date without completing it (a Skip).
   Future<void> skipOccurrence(String choreId) async {
     final chore = await getChore(choreId);
     if (chore == null ||

@@ -46,7 +46,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Any signed-in user can fetch a profile by id (needed for crew names and the leaderboard).
+      // Any signed-in user can fetch a profile by id (needed for housemates' names and points).
       // Listing/enumerating users is not allowed.
       allow get: if isSignedIn();
       allow create, update, delete: if isSignedIn() && request.auth.uid == userId;
