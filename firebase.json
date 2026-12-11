@@ -49,5 +49,12 @@
                 }
             }
         }
+    },
+    "hosting": {
+        "public": "legal",
+        "ignore": [
+            "firebase.json",
+            "**/.*"
+        ]
     }
 }

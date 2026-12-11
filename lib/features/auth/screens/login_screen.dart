@@ -1,10 +1,20 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants/app_links.dart';
 import '../../../core/providers/auth_provider.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/neon_button.dart';
+import '../../../core/services/auth_repository.dart';
+import '../../../core/theme/house_text.dart';
+import '../../../core/theme/house_tokens.dart';
+import '../../../core/widgets/house_logo.dart';
+import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/undo_toast.dart';
 
+enum _Method { apple, google, email }
+
+/// Sign in: Apple and Google up front, email one tap away.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -14,408 +24,330 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoading = false;
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _useEmail = false;
   bool _isLogin = true;
-  bool _animationComplete = false;
+  _Method? _busy;
 
-  late AnimationController _controller;
-  late Animation<double> _logoScaleAnimation;
-  late Animation<Offset> _logoSlideAnimation;
-  late Animation<double> _formFadeAnimation;
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  )..forward();
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _entrance,
+    curve: const Interval(0.2, 1, curve: Motion.curve),
+  );
+  late final Animation<Offset> _rise = Tween(
+    begin: const Offset(0, 0.12),
+    end: Offset.zero,
+  ).animate(_fade);
+
+  bool get _showApple => !kIsWeb && Platform.isIOS;
 
   @override
-  void initState() {
-    super.initState();
+  void dispose() {
+    _entrance.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
 
-    // Setup animation controller
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
+  void _say(String message) {
+    if (mounted) showUndoToast(context, message);
+  }
 
-    // Logo scale animation (1.2 -> small)
-    _logoScaleAnimation = Tween<double>(
-      begin: 1.2,
-      end: 0.3,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  Future<void> _run(_Method method, Future<void> Function() action) async {
+    if (_busy != null) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = method);
+    try {
+      await action();
+    } catch (e) {
+      _say(friendlyAuthError(e));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
 
-    // Logo slide animation (0 -> up)
-    _logoSlideAnimation = Tween<Offset>(
-      begin: Offset.zero,
-      end: const Offset(0, -1.5),
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-
-    // Form fade animation (starts after logo animation)
-    _formFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.7, 1.0, curve: Curves.easeIn),
-      ),
-    );
-
-    // Start animation after delay
-    Future.delayed(const Duration(milliseconds: 1500), () {
-      if (mounted) {
-        _controller.forward().then((_) {
-          if (mounted) {
-            setState(() => _animationComplete = true);
-          }
-        });
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    final password = _password.text;
+    if (email.isEmpty || password.isEmpty) {
+      _say('Enter your email and password.');
+      return;
+    }
+    final repo = ref.read(authRepositoryProvider);
+    await _run(_Method.email, () async {
+      if (_isLogin) {
+        await repo.signInWithEmailAndPassword(email, password);
+      } else {
+        await repo.createUserWithEmailAndPassword(email, password);
       }
     });
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    setState(() => _isLoading = true);
-    try {
-      if (_isLogin) {
-        await ref
-            .read(authRepositoryProvider)
-            .signInWithEmailAndPassword(
-              _emailController.text.trim(),
-              _passwordController.text.trim(),
-            );
-      } else {
-        await ref
-            .read(authRepositoryProvider)
-            .createUserWithEmailAndPassword(
-              _emailController.text.trim(),
-              _passwordController.text.trim(),
-            );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+  Future<void> _forgotPassword() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      _say('Type your email above, then tap Forgot password.');
+      return;
     }
-  }
-
-  Future<void> _googleSignIn() async {
-    setState(() => _isLoading = true);
-    try {
-      await ref.read(authRepositoryProvider).signInWithGoogle();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    await _run(_Method.email, () async {
+      await ref.read(authRepositoryProvider).sendPasswordResetEmail(email);
+      _say('Password reset email sent to $email');
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final c = context.colors;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: c.hero,
+        body: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SafeArea(
+                      bottom: false,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Padding(
+                            padding: const EdgeInsets.all(Space.xxl),
+                            child: SizedBox(
+                              width: 300,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const HouseLogo(size: 84),
+                                  const SizedBox(height: Space.l),
+                                  Text(
+                                    'House',
+                                    style: HouseText.largeTitle.copyWith(
+                                      color: c.onHero,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Space.s),
+                                  FadeTransition(
+                                    opacity: _fade,
+                                    child: Text(
+                                      'Chores, the shopping list and notes for '
+                                      'everyone at home.',
+                                      textAlign: TextAlign.center,
+                                      style: HouseText.body.copyWith(
+                                        color: c.onHero.withValues(alpha: 0.72),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SlideTransition(
+                    position: _rise,
+                    child: FadeTransition(opacity: _fade, child: _panel(c)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-    return Scaffold(
-      backgroundColor: Colors.white, // Painter covers it
-      body: Stack(
+  Widget _panel(HouseColors c) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(Radii.sheet),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.xxl,
+            Space.xxl,
+            Space.xxl,
+            Space.m,
+          ),
+          child: AnimatedSize(
+            duration: Motion.sheet,
+            curve: Motion.curve,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: Motion.standard,
+              child: _useEmail ? _emailForm(c) : _buttons(c),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buttons(HouseColors c) {
+    final auth = ref.read(authRepositoryProvider);
+    return Column(
+      key: const ValueKey('buttons'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_showApple) ...[
+          PillButton(
+            label: 'Continue with Apple',
+            icon: Icons.apple,
+            expand: true,
+            background: Colors.black,
+            foreground: Colors.white,
+            busy: _busy == _Method.apple,
+            onPressed: () => _run(_Method.apple, auth.signInWithApple),
+          ),
+          const SizedBox(height: Space.m),
+        ],
+        _GoogleButton(
+          busy: _busy == _Method.google,
+          onPressed: () => _run(_Method.google, auth.signInWithGoogle),
+        ),
+        const SizedBox(height: Space.xs),
+        PillButton(
+          label: 'Use email instead',
+          style: PillStyle.plain,
+          expand: true,
+          onPressed: () => setState(() => _useEmail = true),
+        ),
+        _privacy(c),
+      ],
+    );
+  }
+
+  Widget _emailForm(HouseColors c) {
+    return AutofillGroup(
+      key: const ValueKey('email'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Background
-          Positioned.fill(child: CustomPaint(painter: SkyPainter())),
-
-          // Animated logo
-          if (!_animationComplete || _isLogin)
-            Positioned(
-              top: screenHeight * 0.15,
-              left: 0,
-              right: 0,
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  final offset = _animationComplete
-                      ? const Offset(0, -1.0)
-                      : _logoSlideAnimation.value;
-                  final scale = _animationComplete
-                      ? 0.5
-                      : _logoScaleAnimation.value;
-
-                  return Transform.translate(
-                    offset: Offset(0, offset.dy * screenHeight * 0.2),
-                    child: Transform.scale(
-                      scale: scale,
-                      child: Column(
-                        children: [
-                          Image.asset(
-                            'assets/images/logo.png', // Assuming we keep the logo or replace it later
-                            width: screenWidth * 0.6,
-                            height: screenWidth * 0.6,
-                            fit: BoxFit.contain,
-                          ),
-                          if (_animationComplete)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 16.0),
-                              child: Text(
-                                "PIRATE HOUSE",
-                                style: AppTextStyles.title.copyWith(
-                                  color: AppColors.textInk,
-                                  fontSize: 32,
-                                  shadows: [
-                                    Shadow(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                      offset: const Offset(2, 2),
-                                      blurRadius: 0,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-          // Splash text
-          if (!_animationComplete)
-            Positioned(
-              bottom: screenHeight * 0.3,
-              left: 0,
-              right: 0,
-              child: Text(
-                'HOISTING THE SAILS...',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textInk,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-
-          // Login form
-          if (_animationComplete)
-            Positioned(
-              bottom: 40,
-              left: 24,
-              right: 24,
-              child: FadeTransition(
-                opacity: _formFadeAnimation,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundParchment,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: AppColors.textParchment,
-                      width: 4,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        offset: const Offset(6, 6),
-                        blurRadius: 0,
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _isLogin ? 'WELCOME ABOARD!' : 'JOIN THE CREW!',
-                        style: AppTextStyles.title.copyWith(fontSize: 24),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: _emailController,
-                        decoration: InputDecoration(
-                          hintText: 'EMAIL',
-                          hintStyle: AppTextStyles.caption,
-                          prefixIcon: const Icon(
-                            Icons.person,
-                            color: AppColors.textInk,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white.withValues(alpha: 0.5),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.textInk,
-                              width: 2,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primarySea,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                        keyboardType: TextInputType.emailAddress,
-                        style: AppTextStyles.body,
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _passwordController,
-                        decoration: InputDecoration(
-                          hintText: 'PASSWORD',
-                          hintStyle: AppTextStyles.caption,
-                          prefixIcon: const Icon(
-                            Icons.lock,
-                            color: AppColors.textInk,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white.withValues(alpha: 0.5),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.textInk,
-                              width: 2,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primarySea,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                        obscureText: true,
-                        style: AppTextStyles.body,
-                      ),
-                      const SizedBox(height: 32),
-                      if (_isLoading)
-                        const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.textInk,
-                          ),
-                        )
-                      else
-                        Column(
-                          children: [
-                            SizedBox(
-                              width: double.infinity,
-                              height: 60,
-                              child: NeonButton(
-                                text: _isLogin ? 'BOARD SHIP' : 'SIGN ARTICLES',
-                                onPressed: _submit,
-                                glowColor: AppColors.secondaryGold,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            if (_isLogin)
-                              TextButton(
-                                onPressed: _googleSignIn,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.g_mobiledata,
-                                      size: 32,
-                                      color: AppColors.textInk,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'SIGN IN WITH GOOGLE',
-                                      style: AppTextStyles.button.copyWith(
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            const SizedBox(height: 8),
-                            GestureDetector(
-                              onTap: () => setState(() => _isLogin = !_isLogin),
-                              child: Text(
-                                _isLogin
-                                    ? 'NEW RECRUIT? SIGN UP!'
-                                    : 'ALREADY CREW? LOG IN!',
-                                style: AppTextStyles.body.copyWith(
-                                  color: AppColors.info,
-                                  fontSize: 16,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
+          Text(
+            _isLogin ? 'Sign in with email' : 'Create your account',
+            style: HouseText.title2.copyWith(color: c.ink),
+          ),
+          const SizedBox(height: Space.l),
+          TextField(
+            key: const ValueKey('email-field'),
+            controller: _email,
+            decoration: const InputDecoration(hintText: 'Email'),
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            autofillHints: const [AutofillHints.email],
+            style: HouseText.body.copyWith(color: c.ink),
+          ),
+          const SizedBox(height: Space.m),
+          TextField(
+            key: const ValueKey('password-field'),
+            controller: _password,
+            decoration: const InputDecoration(hintText: 'Password'),
+            obscureText: true,
+            textInputAction: TextInputAction.go,
+            autofillHints: [
+              _isLogin ? AutofillHints.password : AutofillHints.newPassword,
+            ],
+            onSubmitted: (_) => _submit(),
+            style: HouseText.body.copyWith(color: c.ink),
+          ),
+          const SizedBox(height: Space.l),
+          PillButton(
+            label: _isLogin ? 'Sign in' : 'Create account',
+            expand: true,
+            busy: _busy == _Method.email,
+            onPressed: _submit,
+          ),
+          const SizedBox(height: Space.xs),
+          Row(
+            children: [
+              TextButton(
+                onPressed: () => setState(() => _isLogin = !_isLogin),
+                child: Text(
+                  _isLogin ? 'Create an account' : 'I have an account',
+                  style: HouseText.subhead.copyWith(color: c.accent),
                 ),
               ),
+              const Spacer(),
+              if (_isLogin)
+                TextButton(
+                  onPressed: _forgotPassword,
+                  child: Text(
+                    'Forgot password?',
+                    style: HouseText.subhead.copyWith(color: c.accent),
+                  ),
+                ),
+            ],
+          ),
+          TextButton(
+            onPressed: () => setState(() => _useEmail = false),
+            child: Text(
+              'Other ways to sign in',
+              style: HouseText.subhead.copyWith(color: c.inkSecondary),
             ),
+          ),
         ],
       ),
     );
   }
+
+  Widget _privacy(HouseColors c) => TextButton(
+    onPressed: () => AppLinks.open(AppLinks.privacyPolicy),
+    child: Text.rich(
+      TextSpan(
+        text: 'By continuing you agree to the ',
+        children: [
+          TextSpan(
+            text: 'Privacy Policy',
+            style: TextStyle(color: c.accent),
+          ),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      style: HouseText.footnote.copyWith(color: c.inkSecondary),
+    ),
+  );
 }
 
-class SkyPainter extends CustomPainter {
+class _GoogleButton extends StatelessWidget {
+  const _GoogleButton({required this.busy, required this.onPressed});
+
+  final bool busy;
+  final VoidCallback onPressed;
+
   @override
-  void paint(Canvas canvas, Size size) {
-    // Draw Sky Gradient
-    final Rect rect = Rect.fromLTWH(0, 0, size.width, size.height);
-    final Gradient gradient = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [
-        const Color(0xFF4FC3F7), // Light Blue Sky
-        AppColors.primarySea, // Deep Blue Sea
-      ],
-      stops: const [0.0, 0.7],
-    );
-
-    final paintBg = Paint()..shader = gradient.createShader(rect);
-    canvas.drawRect(rect, paintBg);
-
-    // Draw stylized waves at the bottom (Triangles)
-    final paintWaves = Paint()
-      ..color = AppColors.primarySea
-      ..style = PaintingStyle.fill;
-
-    final path = Path();
-    double waveHeight = 20.0;
-    double waveWidth = 40.0;
-
-    path.moveTo(0, size.height);
-    path.lineTo(0, size.height - 100);
-
-    for (double i = 0; i < size.width; i += waveWidth) {
-      path.relativeQuadraticBezierTo(waveWidth / 2, -waveHeight, waveWidth, 0);
-    }
-
-    path.lineTo(size.width, size.height);
-    path.close();
-
-    canvas.drawPath(path, paintWaves);
-
-    // Draw Sun
-    final paintSun = Paint()
-      ..color = AppColors.secondaryGold
-      ..style = PaintingStyle.fill;
-
-    canvas.drawCircle(
-      Offset(size.width * 0.8, size.height * 0.1),
-      40,
-      paintSun,
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: ShapeDecoration(
+        shape: StadiumBorder(side: BorderSide(color: c.separator, width: 1.5)),
+      ),
+      child: PillButton(
+        label: 'Continue with Google',
+        expand: true,
+        background: c.surface,
+        foreground: c.ink,
+        busy: busy,
+        icon: Icons.g_mobiledata_rounded,
+        onPressed: onPressed,
+      ),
     );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -67,7 +67,9 @@ Incentivize participation and create a positive feedback loop for household main
     - **All-Time Stats**: Track total tasks completed.
 - **Streaks**: Visual indicators (🔥) for housemates who have completed their daily/weekly tasks on time consecutively.
 - **Rewards**:
-    - Customizable house perks for winners (e.g., "Winner doesn't have to clean the bathroom next week", "Loser buys pizza").
+    - Spend points on a **Pass** (hand a chore you were given back to the house) or a **Skip** (skip one time of a repeating chore).
+- **Time off**:
+    - Going away? Your chores open up to housemates and your reminders pause until you're back.
 
 ---
 
@@ -127,6 +129,14 @@ Incentivize participation and create a positive feedback loop for household main
      flutter run -d android
      ```
 
+### Trying the app without an account
+
+Demo mode runs the app on a simulator, signed in to a sample house, with no Firebase account: `./tool/run_demo_ios.sh`. See [docs/DEMO_MODE.md](docs/DEMO_MODE.md).
+
+### Releasing to the App Store
+
+See [docs/APP_STORE_RELEASE.md](docs/APP_STORE_RELEASE.md) for the release checklist: bundle ID, Firebase setup, rules deployment, App Store Connect details and upload steps.
+
 ---
 
 ## 🤝 **Contributing**
@@ -139,43 +149,10 @@ Incentivize participation and create a positive feedback loop for household main
 
 ---
 
-**Designed with ❤️ for better shared living.**
+## 🎨 **Design**
+
+House follows a plain, Apple-style design: two tabs (Today and House) and one **+** button to add a chore, a fridge item or a note. Today shows what needs doing now; House holds everything else. Tokens, components and wording rules are in [design-system/MASTER.md](design-system/MASTER.md), and the redesign's build log is in [docs/REDESIGN_PLAN.md](docs/REDESIGN_PLAN.md).
 
 ---
 
-## 🏴‍☠️ **Pirate Theme Implementation**
-
-The application has been overhauled with a playful **Cartoon Pirate Theme** to make household management a fun, engaging adventure.
-
-### **The Concept**
-Your house is a **Ship**, and your housemates are the **Crew**. The goal is simple: **Keep the Ship Afloat.**
-- **Ship Health**: Every overdue chore damages the ship's integrity (-5%). Completing duties repairs it (+2%).
-- **Status**: Visual indicators range from "Smooth Sailing" (Health > 90) to "Abandon Ship!" (Health < 30).
-
-### **Feature Mapping**
-| Feature | Pirate Equivalent | Description |
-| :--- | :--- | :--- |
-| **House Code** | **Ship's Charter** | Sign the charter to join the crew. |
-| **Chores** | **Duty Roster** | "Swab the decks", "Secure the galley", "Hoist the mainsail". |
-| **Fridge** | **The Galley** | Manage your rations (Cargo) and provisions (Provisions). |
-| **Members** | **The Crew** | Collaborators on the high seas. |
-| **Settings** | **Quartermaster** | Configuration and Captain's logs. |
-
-### **Design System ("Cartoon Pirate")**
-A vibrant, high-contrast aesthetic designed for readability and fun.
-
-- **Aesthetic**:
-    - **Cel-Shaded Styling**: Thick iron borders, hard shadows, and 3D "gem" buttons.
-    - **Fonts**: `Carter One` (Playful Headers) and `Nunito` (Friendly, readable body).
-- **Color Palette**:
-    - 🌊 **Ocean Blue** (`#0099CC`): Primary branding.
-    - 💰 **Cartoon Gold** (`#FFCC00`): Accents and interactive elements.
-    - 🪵 **Milk Chocolate** (`#A0522D`): Wood paneling surfaces.
-    - 📜 **Creamy Parchment** (`#FFF8E1`): High-contrast background for text.
-    - 🍬 **Candy Red** (`#FF5555`): Alerts and danger zones.
-
-### **Gamification Mechanics**
-- **Decay**: Uncompleted chores past their due date damage the ship's health daily.
-- **Repair**: Completing chores restores health.
-- **Visuals**: The "Ship Status" wheel on the deck gives immediate feedback on how well the house is managed.
-
+**Designed with ❤️ for better shared living.**

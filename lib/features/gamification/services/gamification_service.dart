@@ -2,9 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/user_profile.dart';
 import '../models/transaction_record.dart';
+import '../../../core/providers/firebase_providers.dart';
 
 final gamificationServiceProvider = Provider<GamificationService>((ref) {
-  return GamificationService(FirebaseFirestore.instance);
+  return GamificationService(ref.watch(firestoreProvider));
 });
 
 class GamificationService {
@@ -27,9 +28,10 @@ class GamificationService {
 
       final user = UserProfile.fromFirestore(userDoc);
 
+      // Negative amounts (undoing a chore) never take a balance below zero.
       final updatedUser = {
-        'doubloons': user.doubloons + doubloons,
-        'lifetimePoints': user.lifetimePoints + points,
+        'doubloons': (user.doubloons + doubloons).clamp(0, 1 << 31),
+        'lifetimePoints': (user.lifetimePoints + points).clamp(0, 1 << 31),
       };
 
       final txRecord = TransactionRecord(

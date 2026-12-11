@@ -2,6 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 enum RepeatSchedule { none, daily, weekly, monthly }
 
+/// Points a chore is worth when nobody picked a value.
+const int defaultChorePoints = 10;
+
+/// The values offered when creating or editing a chore.
+const List<int> chorePointOptions = [5, 10, 15, 25, 40];
+
 class SnoozeRecord {
   final DateTime snoozeDate;
   final DateTime originalDueDate;
@@ -49,6 +55,9 @@ class Chore {
   final RepeatSchedule repeatSchedule;
   final List<SnoozeRecord> snoozeHistory;
 
+  /// Points the person who completes it earns.
+  final int points;
+
   const Chore({
     required this.id,
     required this.houseId,
@@ -63,6 +72,7 @@ class Chore {
     this.completionNote,
     this.repeatSchedule = RepeatSchedule.none,
     this.snoozeHistory = const [],
+    this.points = defaultChorePoints,
   });
 
   factory Chore.fromFirestore(DocumentSnapshot doc) {
@@ -88,6 +98,7 @@ class Chore {
               ?.map((e) => SnoozeRecord.fromMap(e as Map<String, dynamic>))
               .toList() ??
           [],
+      points: (data['points'] as num?)?.toInt() ?? defaultChorePoints,
     );
   }
 
@@ -107,6 +118,7 @@ class Chore {
       'completionNote': completionNote,
       'repeatSchedule': repeatSchedule.name,
       'snoozeHistory': snoozeHistory.map((e) => e.toMap()).toList(),
+      'points': points,
     };
   }
 
@@ -124,6 +136,7 @@ class Chore {
     String? completionNote,
     RepeatSchedule? repeatSchedule,
     List<SnoozeRecord>? snoozeHistory,
+    int? points,
   }) {
     return Chore(
       id: id ?? this.id,
@@ -139,6 +152,7 @@ class Chore {
       completionNote: completionNote ?? this.completionNote,
       repeatSchedule: repeatSchedule ?? this.repeatSchedule,
       snoozeHistory: snoozeHistory ?? this.snoozeHistory,
+      points: points ?? this.points,
     );
   }
 }

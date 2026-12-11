@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/providers/houses_provider.dart';
 import '../models/fridge_item.dart';
 import '../repositories/fridge_repository.dart';
+import '../../../core/providers/firebase_providers.dart';
 
 final fridgeRepositoryProvider = Provider<FridgeRepository>((ref) {
-  return FridgeRepository(firestore: FirebaseFirestore.instance);
+  return FridgeRepository(firestore: ref.watch(firestoreProvider));
 });
 
 final fridgeItemsProvider = StreamProvider.autoDispose<List<FridgeItem>>((ref) {

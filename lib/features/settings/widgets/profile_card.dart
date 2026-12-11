@@ -3,331 +3,231 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/parchment_card.dart';
+import '../../../core/providers/firebase_providers.dart';
+import '../../../core/providers/user_provider.dart';
+import '../../../core/theme/house_text.dart';
+import '../../../core/theme/house_tokens.dart';
+import '../../../core/widgets/grouped_list.dart';
+import '../../../core/widgets/house_avatar.dart';
+import '../../../core/widgets/house_sheet.dart';
+import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/undo_toast.dart';
 
-class ProfileCard extends StatefulWidget {
+/// Your photo, name and when you're usually free. Each field saves on its
+/// own, so there is no separate edit mode.
+class ProfileCard extends ConsumerStatefulWidget {
+  const ProfileCard({super.key, required this.user});
+
   final User user;
-  final VoidCallback onSignOut;
-
-  const ProfileCard({super.key, required this.user, required this.onSignOut});
 
   @override
-  State<ProfileCard> createState() => _ProfileCardState();
+  ConsumerState<ProfileCard> createState() => _ProfileCardState();
 }
 
-class _ProfileCardState extends State<ProfileCard> {
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _scheduleController = TextEditingController();
+class _ProfileCardState extends ConsumerState<ProfileCard> {
+  bool _uploading = false;
 
-  String? _photoURL;
-  bool _isLoading = false;
-  bool _isEditing = false;
+  DocumentReference<Map<String, dynamic>> get _doc =>
+      ref.read(firestoreProvider).collection('users').doc(widget.user.uid);
 
-  @override
-  void initState() {
-    super.initState();
-    _loadProfile();
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _scheduleController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadProfile() async {
-    setState(() => _isLoading = true);
+  Future<void> _save(Map<String, Object?> fields, String done) async {
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.user.uid)
-          .get();
-
-      if (doc.exists) {
-        final data = doc.data()!;
-        _nameController.text = data['name'] ?? '';
-        _phoneController.text = data['phone'] ?? '';
-        _scheduleController.text = data['scheduleDescription'] ?? '';
-        setState(() {
-          _photoURL = data['photoURL'];
-        });
-      } else {
-        _nameController.text = widget.user.displayName ?? '';
-        setState(() {
-          _photoURL = widget.user.photoURL;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error loading profile: $e');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      await _doc.set(fields, SetOptions(merge: true));
+      if (mounted) showUndoToast(context, done);
+    } catch (_) {
+      if (mounted) showUndoToast(context, "Couldn't save. Try again.");
     }
   }
 
-  Future<void> _saveProfile() async {
-    setState(() => _isLoading = true);
+  Future<void> _changePhoto() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 80,
+    );
+    if (picked == null) return;
+    setState(() => _uploading = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.user.uid)
-          .set({
-            'name': _nameController.text.trim(),
-            'phone': _phoneController.text.trim(),
-            'photoURL': _photoURL,
-            'email': widget.user.email,
-            'scheduleDescription': _scheduleController.text.trim(),
-          }, SetOptions(merge: true));
-
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Crew manifest updated')));
-        setState(() => _isEditing = false);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error saving profile: $e')));
-      }
+      final photoRef = FirebaseStorage.instance
+          .ref()
+          .child('profile_images')
+          .child('${widget.user.uid}.jpg');
+      await photoRef.putFile(
+        File(picked.path),
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+      final url = await photoRef.getDownloadURL();
+      await _save({'photoURL': url}, 'Photo updated');
+    } catch (_) {
+      if (mounted) showUndoToast(context, "Couldn't upload that photo.");
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
-  Future<void> _pickAndUploadImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+  Future<void> _editName(String current) async {
+    final name = await showTextFieldSheet(
+      context,
+      title: 'Your name',
+      initial: current,
+      hint: 'What housemates call you',
+    );
+    if (name == null || name.isEmpty || name == current) return;
+    await _save({'displayName': name}, 'Name saved');
+  }
 
-    if (pickedFile != null) {
-      setState(() => _isLoading = true);
-      try {
-        final ref = FirebaseStorage.instance
-            .ref()
-            .child('profile_images')
-            .child('${widget.user.uid}.jpg');
-
-        await ref.putFile(File(pickedFile.path));
-        final url = await ref.getDownloadURL();
-
-        setState(() {
-          _photoURL = url;
-        });
-
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.user.uid)
-            .update({'photoURL': url});
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error uploading image: $e')));
-        }
-      } finally {
-        if (mounted) setState(() => _isLoading = false);
-      }
-    }
+  Future<void> _editFreeTime(String current) async {
+    final text = await showTextFieldSheet(
+      context,
+      title: "When you're free",
+      initial: current,
+      hint: 'Weeknights after 6, Saturday mornings',
+      help: 'Helps housemates pick a fair time for chores.',
+      maxLines: 3,
+    );
+    if (text == null || text == current) return;
+    await _save({'scheduleDescription': text}, 'Saved');
   }
 
   @override
   Widget build(BuildContext context) {
-    return ParchmentCard(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.stars, color: AppColors.textInk),
-              const SizedBox(width: 8),
-              Text('WANTED', style: AppTextStyles.title),
-              const SizedBox(width: 8),
-              const Icon(Icons.stars, color: AppColors.textInk),
-            ],
-          ),
-          const SizedBox(height: 24),
-          GestureDetector(
-            onTap: _isEditing ? _pickAndUploadImage : null,
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.textInk, width: 2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
+    final c = context.colors;
+    final profile = ref.watch(currentUserProvider).value;
+    final name = (profile?.displayName?.isNotEmpty ?? false)
+        ? profile!.displayName!
+        : (widget.user.displayName ?? '');
+    final email = widget.user.email ?? profile?.email ?? '';
+    final photo = profile?.photoURL ?? widget.user.photoURL;
+    final free = profile?.scheduleDescription ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Semantics(
+            button: true,
+            label: 'Change photo',
+            child: GestureDetector(
+              onTap: _uploading ? null : _changePhoto,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  HouseAvatar(
+                    id: widget.user.uid,
+                    name: name.isEmpty ? '?' : name,
+                    photoUrl: photo,
+                    size: 88,
                   ),
+                  if (_uploading)
+                    const SizedBox(
+                      width: 88,
+                      height: 88,
+                      child: CircularProgressIndicator(strokeWidth: 3),
+                    ),
                 ],
               ),
-              child: CircleAvatar(
-                radius: 50,
-                backgroundImage: _photoURL != null
-                    ? NetworkImage(_photoURL!)
-                    : null,
-                backgroundColor: AppColors.backgroundParchment,
-                child: _photoURL == null
-                    ? const Icon(
-                        Icons.person,
-                        size: 50,
-                        color: AppColors.textInk,
-                      )
-                    : null,
-              ),
             ),
           ),
-          if (_isEditing)
-            TextButton(
-              onPressed: _pickAndUploadImage,
-              child: Text(
-                'Update Portrait',
-                style: AppTextStyles.body.copyWith(
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
-          const SizedBox(height: 24),
-          _buildTextField(_nameController, 'Pirate Name / Alias', Icons.badge),
-          const SizedBox(height: 16),
-          _buildTextField(
-            _phoneController,
-            'Signal Code (Phone)',
-            Icons.phone,
-            type: TextInputType.phone,
+        ),
+        const SizedBox(height: Space.m),
+        Text(
+          name.isEmpty ? 'Add your name' : name,
+          textAlign: TextAlign.center,
+          style: HouseText.title.copyWith(color: c.ink),
+        ),
+        if (email.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            email,
+            textAlign: TextAlign.center,
+            style: HouseText.subhead.copyWith(color: c.inkSecondary),
           ),
-          const SizedBox(height: 16),
-          _buildTextField(
-            _scheduleController,
-            'Watch Schedule',
-            Icons.access_time,
-            type: TextInputType.multiline,
-            maxLines: 3,
-          ),
-          const SizedBox(height: 32),
-          if (_isLoading)
-            const CircularProgressIndicator(color: AppColors.textInk)
-          else
-            Column(
-              children: [
-                if (_isEditing)
-                  ElevatedButton(
-                    onPressed: _saveProfile,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.success,
-                      foregroundColor: AppColors.textLight,
-                    ),
-                    child: const Text('SEAL MANIFEST'),
-                  )
-                else
-                  OutlinedButton(
-                    onPressed: () => setState(() => _isEditing = true),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textInk,
-                      side: const BorderSide(color: AppColors.textInk),
-                    ),
-                    child: const Text('AMEND RECORD'),
-                  ),
-
-                const SizedBox(height: 16),
-
-                TextButton(
-                  onPressed: widget.onSignOut,
-                  child: Text(
-                    'ABANDON SHIP (LOGOUT)',
-                    style: AppTextStyles.button.copyWith(
-                      color: AppColors.error,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-                const Divider(color: AppColors.textInk),
-                const SizedBox(height: 24),
-
-                Text(
-                  'CAPTAIN\'S SEAL',
-                  style: AppTextStyles.cardTitle.copyWith(
-                    color: AppColors.textInk,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Feature locked by Quartermaster'),
-                          ),
-                        );
-                      }, // Disabled for simplicity in refactor
-                      child: Text(
-                        'Change Email',
-                        style: AppTextStyles.body
-                            .copyWith(color: AppColors.textParchment)
-                            .copyWith(color: AppColors.textParchment),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Feature locked by Quartermaster'),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        'Change Password',
-                        style: AppTextStyles.body
-                            .copyWith(color: AppColors.textParchment)
-                            .copyWith(color: AppColors.textParchment),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
         ],
-      ),
+        Center(
+          child: TextButton(
+            onPressed: _uploading ? null : _changePhoto,
+            style: TextButton.styleFrom(
+              foregroundColor: c.accent,
+              minimumSize: const Size(Sizes.minTouch, Sizes.minTouch),
+            ),
+            child: const Text('Change photo'),
+          ),
+        ),
+        const SizedBox(height: Space.l),
+        GroupedList(
+          children: [
+            ListRow(
+              title: 'Name',
+              trailing: Text(name.isEmpty ? 'Add' : name),
+              showChevron: true,
+              onTap: () => _editName(name),
+            ),
+            ListRow(
+              title: "When you're free",
+              subtitle: free.isEmpty ? 'Not set' : free,
+              showChevron: true,
+              onTap: () => _editFreeTime(free),
+            ),
+          ],
+        ),
+      ],
     );
   }
+}
 
-  Widget _buildTextField(
-    TextEditingController controller,
-    String label,
-    IconData icon, {
-    TextInputType? type,
-    int maxLines = 1,
-  }) {
-    return TextField(
-      controller: controller,
-      enabled: _isEditing,
-      keyboardType: type,
-      maxLines: maxLines,
-      style: AppTextStyles.body.copyWith(color: AppColors.textInk),
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: AppColors.textInk),
-        labelStyle: AppTextStyles.caption.copyWith(
-          color: AppColors.textParchment,
-        ),
-        enabledBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: AppColors.textInk),
-        ),
-        focusedBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: AppColors.primarySea, width: 2),
-        ),
-      ),
-    );
-  }
+/// A sheet with one text field and a Save button. Returns the trimmed text,
+/// or null if dismissed.
+Future<String?> showTextFieldSheet(
+  BuildContext context, {
+  required String title,
+  required String initial,
+  String? hint,
+  String? help,
+  int maxLines = 1,
+}) {
+  final controller = TextEditingController(text: initial);
+  return showHouseSheet<String>(
+    context: context,
+    title: title,
+    builder: (sheet) {
+      final c = sheet.colors;
+      void save() => Navigator.pop(sheet, controller.text.trim());
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: maxLines,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: maxLines == 1
+                ? TextInputAction.done
+                : TextInputAction.newline,
+            onSubmitted: maxLines == 1 ? (_) => save() : null,
+            style: HouseText.body.copyWith(color: c.ink),
+            decoration: InputDecoration(
+              hintText: hint,
+              filled: true,
+              fillColor: c.surfaceSecondary,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(Radii.field),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          if (help != null) ...[
+            const SizedBox(height: Space.s),
+            Text(
+              help,
+              style: HouseText.footnote.copyWith(color: c.inkSecondary),
+            ),
+          ],
+          const SizedBox(height: Space.xl),
+          PillButton(label: 'Save', expand: true, onPressed: save),
+        ],
+      );
+    },
+  ).whenComplete(controller.dispose);
 }

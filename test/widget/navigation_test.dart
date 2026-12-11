@@ -1,127 +1,174 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_app/core/models/house.dart';
+import 'package:flutter_app/core/models/user_profile.dart';
+import 'package:flutter_app/core/providers/auth_provider.dart';
+import 'package:flutter_app/core/providers/house_members_provider.dart';
+import 'package:flutter_app/core/providers/houses_provider.dart';
+import 'package:flutter_app/core/providers/user_provider.dart';
+import 'package:flutter_app/core/services/auth_repository.dart';
+import 'package:flutter_app/core/services/houses_repository.dart';
+import 'package:flutter_app/core/services/notification_service.dart';
+import 'package:flutter_app/core/services/users_repository.dart';
+import 'package:flutter_app/features/chores/providers/chores_provider.dart';
+import 'package:flutter_app/features/fridge/providers/fridge_provider.dart';
+import 'package:flutter_app/features/house_notes/providers/house_notes_provider.dart';
+import 'package:flutter_app/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_app/core/models/house.dart';
-import 'package:flutter_app/core/providers/auth_provider.dart';
-import 'package:flutter_app/core/providers/houses_provider.dart';
-import 'package:flutter_app/core/providers/chores_provider.dart';
-import 'package:flutter_app/core/services/houses_repository.dart';
-import 'package:flutter_app/core/services/chores_repository.dart';
-import 'package:flutter_app/core/services/auth_repository.dart';
-import 'package:flutter_app/core/services/notification_service.dart';
-import 'package:flutter_app/main.dart';
 
 import 'navigation_test.mocks.dart';
 
 @GenerateMocks([
   User,
   HousesRepository,
-  ChoresRepository,
   AuthRepository,
   NotificationService,
+  UsersRepository,
 ])
 void main() {
   late MockUser mockUser;
   late MockHousesRepository mockHousesRepository;
-  late MockChoresRepository mockChoresRepository;
   late MockAuthRepository mockAuthRepository;
   late MockNotificationService mockNotificationService;
+  late MockUsersRepository mockUsersRepository;
+
+  final house = House(
+    id: 'ABC123',
+    houseName: 'Test House',
+    members: const ['me'],
+  );
+  final profile = UserProfile(
+    id: 'me',
+    email: 'me@x.co',
+    displayName: 'Ava Stone',
+    doubloons: 42,
+  );
 
   setUp(() {
     mockUser = MockUser();
     mockHousesRepository = MockHousesRepository();
-    mockChoresRepository = MockChoresRepository();
     mockAuthRepository = MockAuthRepository();
     mockNotificationService = MockNotificationService();
+    mockUsersRepository = MockUsersRepository();
 
-    when(mockUser.uid).thenReturn('test_user_id');
+    when(mockUser.uid).thenReturn('me');
+    when(mockUser.email).thenReturn('ava@example.com');
+    when(mockUser.displayName).thenReturn('Ava Stone');
+    when(mockUser.photoURL).thenReturn(null);
     when(
       mockAuthRepository.authStateChanges,
     ).thenAnswer((_) => Stream.value(mockUser));
+    when(mockAuthRepository.currentUser).thenReturn(mockUser);
+    when(mockAuthRepository.currentAuthMethod).thenReturn(AuthMethod.password);
     when(
-      mockNotificationService.initialize(),
-    ).thenAnswer((_) => Future.value());
+      mockHousesRepository.getHousesForUser('me'),
+    ).thenAnswer((_) => Stream.value([house]));
+    when(mockNotificationService.initialize()).thenAnswer((_) async {});
     when(
       mockNotificationService.onNotificationTap,
-    ).thenAnswer((_) => Stream.empty());
+    ).thenAnswer((_) => const Stream.empty());
+    when(mockNotificationService.requestPermissions()).thenAnswer((_) async {});
+    when(
+      mockNotificationService.syncChoreReminders(any, any),
+    ).thenAnswer((_) async {});
+    when(mockNotificationService.cancelAll()).thenAnswer((_) async {});
+    when(mockUsersRepository.ensureUserProfile(any)).thenAnswer((_) async {});
   });
 
-  testWidgets('App navigates between tabs', (tester) async {
-    // Mock House Data
-    final testHouse = House(
-      id: 'test_house_id',
-      houseName: 'Test House',
-      members: ['test_user_id'],
-    );
-
-    // Setup Mocks
-    when(
-      mockHousesRepository.getHousesForUser('test_user_id'),
-    ).thenAnswer((_) => Stream.value([testHouse]));
-    when(
-      mockHousesRepository.getHouse('test_house_id'),
-    ).thenAnswer((_) => Future.value(testHouse));
-    when(
-      mockChoresRepository.getChoresForHouse('test_house_id'),
-    ).thenAnswer((_) => Stream.value([]));
-
+  testWidgets('signed-in user can move between Today, House and Settings', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authStateProvider.overrideWith((ref) => Stream.value(mockUser)),
           authRepositoryProvider.overrideWithValue(mockAuthRepository),
           housesRepositoryProvider.overrideWithValue(mockHousesRepository),
-          choresRepositoryProvider.overrideWithValue(mockChoresRepository),
           notificationServiceProvider.overrideWithValue(
             mockNotificationService,
           ),
-          // Initialize with a house selected to show tabs
-          currentHouseIdProvider.overrideWith(
-            () => MockCurrentHouseIdNotifier(),
-          ),
+          usersRepositoryProvider.overrideWithValue(mockUsersRepository),
+          currentUserProvider.overrideWith((ref) => Stream.value(profile)),
+          houseMembersProvider.overrideWith((ref) async => [profile]),
+          choresProvider.overrideWith((ref) => Stream.value([])),
+          houseNotesProvider.overrideWith((ref) => Stream.value([])),
+          fridgeItemsProvider.overrideWith((ref) => Stream.value([])),
         ],
         child: const MyApp(),
       ),
     );
-
     await tester.pumpAndSettle();
 
-    // Verify we are on House Screen (Home)
+    // Today tab is the start screen.
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('All done.'), findsOneWidget);
+    expect(find.text('Good ${_greeting()}, Ava'), findsOneWidget);
+    verify(mockUsersRepository.ensureUserProfile(mockUser)).called(1);
+    verify(mockNotificationService.requestPermissions()).called(1);
+
+    // House tab: name, code, people.
+    await tester.tap(find.text('House'));
+    await tester.pumpAndSettle();
     expect(find.text('Test House'), findsOneWidget);
-    expect(find.text('Test House'), findsOneWidget);
-    // expect(find.text('Members:'), findsOneWidget); // Rendering issue in test env?
+    expect(find.textContaining('CODE ABC123'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ava Stone'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Ava Stone'), findsOneWidget);
 
-    // Tap Chores Tab
-    await tester.tap(find.byIcon(Icons.list));
+    // Settings opens from House as a pushed page.
+    await tester.scrollUntilVisible(
+      find.text('Profile and account'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile and account'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Delete account'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Reset password'), findsOneWidget);
+    expect(find.text('Privacy policy'), findsOneWidget);
+  });
+
+  testWidgets('a signed-in user with no house lands on Start', (tester) async {
+    when(
+      mockHousesRepository.getHousesForUser('me'),
+    ).thenAnswer((_) => Stream.value([]));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => Stream.value(mockUser)),
+          authRepositoryProvider.overrideWithValue(mockAuthRepository),
+          housesRepositoryProvider.overrideWithValue(mockHousesRepository),
+          notificationServiceProvider.overrideWithValue(
+            mockNotificationService,
+          ),
+          usersRepositoryProvider.overrideWithValue(mockUsersRepository),
+          currentUserProvider.overrideWith((ref) => Stream.value(profile)),
+          choresProvider.overrideWith((ref) => Stream.value([])),
+        ],
+        child: const MyApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Verify Chores Screen
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Chores')),
-      findsOneWidget,
-    );
-    expect(
-      find.text('No chores found. Add one to get started!'),
-      findsOneWidget,
-    );
-
-    // Tap Settings Tab
-    await tester.tap(find.byIcon(Icons.settings));
-    await tester.pumpAndSettle();
-
-    // Verify Settings Screen
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Settings')),
-      findsOneWidget,
-    );
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Set up your house'), findsOneWidget);
+    expect(find.text('Join a house'), findsOneWidget);
+    expect(find.text('Start a new house'), findsOneWidget);
   });
 }
 
-class MockCurrentHouseIdNotifier extends CurrentHouseIdNotifier {
-  @override
-  String? build() => 'test_house_id';
+String _greeting() {
+  final h = DateTime.now().hour;
+  return h < 12 ? 'morning' : (h < 17 ? 'afternoon' : 'evening');
 }

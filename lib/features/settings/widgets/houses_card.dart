@@ -1,151 +1,118 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/models/house.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/providers/houses_provider.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/plank_container.dart';
+import '../../../core/theme/house_tokens.dart';
+import '../../../core/widgets/grouped_list.dart';
+import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/undo_toast.dart';
 
+/// The houses you're in. Tap one to switch to it; join another, or leave
+/// the one you're in.
 class HousesCard extends ConsumerWidget {
+  const HousesCard({super.key, required this.userId, required this.houses});
+
   final String userId;
   final List<House> houses;
 
-  const HousesCard({super.key, required this.userId, required this.houses});
-
-  Future<void> _leaveHouse(
-    BuildContext context,
-    String houseId,
-    WidgetRef ref,
-  ) async {
+  Future<void> _leave(BuildContext context, WidgetRef ref, House house) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.backgroundParchment,
-        title: Text(
-          'MUTINY?',
-          style: AppTextStyles.cardTitle.copyWith(color: AppColors.textInk),
+      builder: (ctx) => AlertDialog(
+        title: Text('Leave ${house.houseName}?'),
+        content: const Text(
+          "You'll stop seeing its chores, notes and fridge. You can join "
+          'again with its code.',
         ),
-        content: Text('Sever ties with this crew?', style: AppTextStyles.body),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('STAY', style: AppTextStyles.button),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Stay'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'JUMP SHIP',
-              style: AppTextStyles.button.copyWith(color: AppColors.error),
+              'Leave',
+              style: TextStyle(color: Theme.of(ctx).colorScheme.error),
             ),
           ),
         ],
       ),
     );
-
-    if (confirmed == true) {
-      try {
-        await FirebaseFirestore.instance
-            .collection('houses')
-            .doc(houseId)
-            .update({
-              'members': FieldValue.arrayRemove([userId]),
-            });
-
-        final currentHouseId = ref.read(currentHouseIdProvider);
-        if (currentHouseId == houseId) {
-          ref.read(currentHouseIdProvider.notifier).setHouseId(null);
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error leaving ship: $e')));
-        }
+    if (confirmed != true) return;
+    try {
+      await ref
+          .read(firestoreProvider)
+          .collection('houses')
+          .doc(house.id)
+          .update({
+            'members': FieldValue.arrayRemove([userId]),
+          });
+      if (ref.read(currentHouseIdProvider) == house.id) {
+        ref.read(currentHouseIdProvider.notifier).setHouseId(null);
+      }
+      if (context.mounted) showUndoToast(context, 'Left ${house.houseName}');
+    } catch (_) {
+      if (context.mounted) {
+        showUndoToast(context, "Couldn't leave the house. Try again.");
       }
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentHouseId = ref.watch(currentHouseIdProvider);
+    final c = context.colors;
+    final currentId = ref.watch(currentHouseIdProvider);
+    final current =
+        houses.where((h) => h.id == currentId).firstOrNull ??
+        houses.firstOrNull;
 
-    return PlankContainer(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'FLEET REGISTRY',
-            style: AppTextStyles.cardTitle.copyWith(color: AppColors.textLight),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          if (houses.isEmpty)
-            Text(
-              'No ships in fleet.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyLight.copyWith(
-                fontStyle: FontStyle.italic,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Houses'),
+        GroupedList(
+          children: [
+            for (final house in houses)
+              Semantics(
+                selected: house.id == current?.id,
+                child: ListRow(
+                  title: house.houseName,
+                  subtitle:
+                      '${house.members.length} '
+                      '${house.members.length == 1 ? 'person' : 'people'} · '
+                      'code ${house.id}',
+                  trailing: house.id == current?.id
+                      ? Icon(Icons.check_rounded, color: c.accent)
+                      : null,
+                  onTap: () => ref
+                      .read(currentHouseIdProvider.notifier)
+                      .setHouseId(house.id),
+                ),
               ),
-            )
-          else
-            ...houses.map((house) {
-              final isActive = house.id == currentHouseId;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? AppColors.secondaryGold.withValues(alpha: 0.2)
-                      : Colors.transparent,
-                  border: Border.all(
-                    color: isActive
-                        ? AppColors.secondaryGold
-                        : AppColors.textLight.withValues(alpha: 0.2),
-                    width: 1,
-                  ),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: ListTile(
-                  title: Text(
-                    house.houseName,
-                    style: AppTextStyles.body.copyWith(
-                      fontWeight: isActive
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                      color: isActive
-                          ? AppColors.secondaryGold
-                          : AppColors.textLight,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isActive)
-                        const Icon(
-                          Icons.anchor,
-                          color: AppColors.secondaryGold,
-                        ),
-                      IconButton(
-                        icon: const Icon(
-                          Icons.exit_to_app,
-                          color: AppColors.error,
-                        ),
-                        onPressed: () => _leaveHouse(context, house.id, ref),
-                      ),
-                    ],
-                  ),
-                  onTap: () {
-                    ref
-                        .read(currentHouseIdProvider.notifier)
-                        .setHouseId(house.id);
-                  },
-                ),
-              );
-            }),
+            ListRow(
+              leading: Icon(Icons.add_rounded, color: c.accent),
+              title: 'Join or start a house',
+              onTap: () => context.push('/start'),
+            ),
+          ],
+        ),
+        if (current != null) ...[
+          const SizedBox(height: Space.l),
+          GroupedList(
+            children: [
+              ListRow(
+                title: 'Leave ${current.houseName}',
+                destructive: true,
+                onTap: () => _leave(context, ref, current),
+              ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

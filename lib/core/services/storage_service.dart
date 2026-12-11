@@ -18,7 +18,10 @@ class StorageService {
     final storagePath = '$pathPrefix/${timestamp}_$fileName';
 
     final ref = _storage.ref().child(storagePath);
-    final uploadTask = ref.putFile(file);
+    final uploadTask = ref.putFile(
+      file,
+      SettableMetadata(contentType: 'image/jpeg'),
+    );
     final snapshot = await uploadTask;
 
     return await snapshot.ref.getDownloadURL();
