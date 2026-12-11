@@ -11,6 +11,9 @@ enum HeroKind {
 
   /// Nothing left for today.
   clear,
+
+  /// You're on time off: no chores for you until you're back.
+  away,
 }
 
 /// Something someone else in the house did recently: finished a chore or
@@ -45,9 +48,13 @@ class TodayView {
     required this.totalToday,
     required this.earnedToday,
     required this.activity,
+    this.awayUntil,
   });
 
-  /// Null only when [heroKind] is [HeroKind.clear].
+  /// The day you're back, while you're on time off.
+  final DateTime? awayUntil;
+
+  /// Null when [heroKind] is [HeroKind.clear] or [HeroKind.away].
   final Chore? hero;
   final HeroKind heroKind;
 
@@ -79,8 +86,12 @@ class TodayView {
 
 DateTime _day(DateTime t) => DateTime(t.year, t.month, t.day);
 
-bool _isMine(Chore c, String uid) =>
-    c.assignedToIds.isEmpty || c.assignedToIds.contains(uid);
+/// Yours if it's assigned to you or to nobody, or if everyone it's assigned
+/// to is on time off ([away]), which opens it to the house.
+bool _isMine(Chore c, String uid, Set<String> away) =>
+    c.assignedToIds.isEmpty ||
+    c.assignedToIds.contains(uid) ||
+    c.assignedToIds.every(away.contains);
 
 /// Sorts by due date, oldest first; chores without one go last.
 int _byDue(Chore a, Chore b) {
@@ -94,7 +105,9 @@ int _byDue(Chore a, Chore b) {
 
 /// Works out Today for [uid] at [now].
 ///
-/// A chore is yours if it is assigned to you or to nobody. Due dates are
+/// A chore is yours if it is assigned to you or to nobody, or if everyone
+/// it's assigned to is in [awayIds]. While you're on time off ([awayUntil]
+/// is ahead), nothing is yours and the hero is [HeroKind.away]. Due dates are
 /// usually a date with no time (midnight), so "overdue" means due on an
 /// earlier day, not earlier today.
 TodayView buildToday({
@@ -102,13 +115,20 @@ TodayView buildToday({
   required String uid,
   required DateTime now,
   List<HouseNote> notes = const [],
+  DateTime? awayUntil,
+  Set<String> awayIds = const {},
 }) {
   final today = _day(now);
+  final away = awayUntil != null && now.isBefore(awayUntil);
   final tomorrow = today.add(const Duration(days: 1));
   final weekEnd = today.add(const Duration(days: 7));
 
-  final open = chores.where((c) => !c.isCompleted && _isMine(c, uid)).toList()
-    ..sort(_byDue);
+  final open = away
+      ? <Chore>[]
+      : (chores
+            .where((c) => !c.isCompleted && _isMine(c, uid, awayIds))
+            .toList()
+          ..sort(_byDue));
 
   final overdue = open
       .where((c) => c.dueDate != null && c.dueDate!.isBefore(today))
@@ -139,7 +159,7 @@ TodayView buildToday({
     hero = dueLater.first;
     kind = HeroKind.next;
   } else {
-    kind = HeroKind.clear;
+    kind = away ? HeroKind.away : HeroKind.clear;
   }
 
   final doneTodayChores =
@@ -198,6 +218,7 @@ TodayView buildToday({
     totalToday: doneTodayChores.length + openCount,
     earnedToday: doneTodayChores.fold(0, (sum, c) => sum + c.points),
     activity: activity,
+    awayUntil: away ? awayUntil : null,
   );
 }
 
@@ -232,6 +253,9 @@ const _months = [
   'November',
   'December',
 ];
+
+/// "Tuesday".
+String weekdayName(DateTime t) => _weekdaysLong[t.weekday - 1];
 
 /// "Tuesday, December 9".
 String longDate(DateTime t) =>
@@ -315,4 +339,12 @@ String lowerFirst(String title) {
     return title;
   }
   return '${title[0].toLowerCase()}${title.substring(1)}';
+}
+
+/// "Covering for Leo" on a chore that's on your list only because the people
+/// it's assigned to are on time off. Null for your own and open chores.
+String? coverLabel(Chore c, String uid, Map<String, String> names) {
+  if (c.assignedToIds.isEmpty || c.assignedToIds.contains(uid)) return null;
+  final who = [for (final id in c.assignedToIds) names[id] ?? 'a housemate'];
+  return 'Covering for ${who.join(' and ')}';
 }

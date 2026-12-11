@@ -70,12 +70,14 @@ void main() {
     int points = 0,
     List<HouseNote> notes = const [],
     Widget home = const TodayScreen(),
+    DateTime? awayUntil,
   }) {
     final me = UserProfile(
       id: 'me',
       email: 'me@x.co',
       displayName: 'Ava Stone',
       doubloons: points,
+      awayUntil: awayUntil,
     );
     return ProviderScope(
       overrides: [
@@ -337,5 +339,25 @@ void main() {
     await tester.tap(find.text('Sam left a note: Spare key'));
     await settle(tester);
     expect(find.text('With Leo until Sunday.'), findsOneWidget);
+  });
+
+  testWidgets('time off replaces your chores with the time-off card', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      build([
+        Chore(
+          id: 'a',
+          houseId: 'h',
+          title: 'Water the plants',
+          dueDate: _day(0),
+        ),
+      ], awayUntil: _day(1)),
+    );
+    await settle(tester);
+    expect(find.text("You're on time off"), findsOneWidget);
+    expect(find.textContaining('Back tomorrow'), findsOneWidget);
+    expect(find.text('Water the plants'), findsNothing);
+    expect(find.text("I'm back"), findsOneWidget);
   });
 }

@@ -19,19 +19,15 @@ import '../chores/models/chore.dart';
 import '../chores/providers/chores_provider.dart';
 import '../house_notes/providers/house_notes_provider.dart';
 import '../houses/screens/house_screen.dart' show openNoteSheet;
-import '../gamification/widgets/quartermaster_store_dialog.dart';
+import '../rewards/rewards_model.dart';
+import '../rewards/rewards_sheet.dart';
+import '../time_off/time_off_model.dart';
+import '../time_off/time_off_sheet.dart';
 import 'chore_actions.dart';
 import 'today_model.dart';
 import 'widgets/chore_sheet.dart';
 
-/// The cheapest thing in Rewards; below this the "All done" card doesn't
-/// suggest a visit.
-const _cheapestReward = 50;
-
-void _openRewards(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (_) => const QuartermasterStoreDialog(),
-);
+void _openRewards(BuildContext context) => showRewardsSheet(context);
 
 /// What you should do now: one big card for your most urgent chore, the rest
 /// of today, the week ahead and what the house has been up to.
@@ -89,13 +85,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       );
     } else {
       final list = chores.value ?? const <Chore>[];
+      final now = DateTime.now();
       _maybeOpenChore(list);
       body = _TodayBody(
         view: buildToday(
           chores: list,
           uid: uid,
-          now: DateTime.now(),
+          now: now,
           notes: ref.watch(houseNotesProvider).value ?? const [],
+          awayUntil: ref.watch(currentUserProvider).value?.awayUntil,
+          awayIds: {
+            for (final m in ref.watch(houseMembersProvider).value ?? const [])
+              if (m.id != uid && m.isAwayAt(now)) m.id,
+          },
         ),
       );
     }
@@ -157,6 +159,9 @@ class _TodayBody extends ConsumerWidget {
     final balance = ref.watch(currentUserProvider).value?.doubloons ?? 0;
     final actions = ChoreActions(context, ref);
     void open(Chore chore) => openChoreSheet(context, ref, chore);
+    final uid = ref.watch(authStateProvider).value?.uid ?? '';
+    final names = ref.watch(memberNamesProvider);
+    String? cover(Chore chore) => coverLabel(chore, uid, names);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -172,15 +177,21 @@ class _TodayBody extends ConsumerWidget {
           duration: Motion.standard,
           switchInCurve: Motion.curve,
           child: switch (view.heroKind) {
+            HeroKind.away => _AwayCard(
+              key: const ValueKey('away'),
+              back: view.awayUntil!,
+              now: now,
+            ),
             HeroKind.clear => _ClearCard(
               key: const ValueKey('clear'),
               view: view,
               now: now,
-              canShop: balance >= _cheapestReward,
+              canShop: balance >= cheapestReward,
             ),
             _ => _HeroCard(
               key: ValueKey('hero-${view.hero!.id}'),
               chore: view.hero!,
+              cover: cover(view.hero!),
               overdue: view.heroKind == HeroKind.overdue,
               now: now,
               onDone: () => actions.complete(view.hero!),
@@ -200,6 +211,7 @@ class _TodayBody extends ConsumerWidget {
               for (final chore in view.alsoToday)
                 _ChoreRow(
                   chore: chore,
+                  cover: cover(chore),
                   now: now,
                   onToggle: () => chore.isCompleted
                       ? actions.reopen(chore)
@@ -228,6 +240,7 @@ class _TodayBody extends ConsumerWidget {
               for (final chore in view.anytime)
                 _ChoreRow(
                   chore: chore,
+                  cover: cover(chore),
                   now: now,
                   onToggle: () => actions.complete(chore),
                   onTap: () => open(chore),
@@ -341,6 +354,7 @@ class _Header extends ConsumerWidget {
 class _HeroCard extends StatelessWidget {
   const _HeroCard({
     required this.chore,
+    this.cover,
     required this.overdue,
     required this.now,
     required this.onDone,
@@ -349,6 +363,7 @@ class _HeroCard extends StatelessWidget {
   });
 
   final Chore chore;
+  final String? cover;
   final bool overdue;
   final DateTime now;
   final VoidCallback onDone;
@@ -364,6 +379,7 @@ class _HeroCard extends StatelessWidget {
     final meta = [
       ?repeatLabel(chore.repeatSchedule),
       '+${chore.points} points',
+      ?cover,
     ];
     if (!overdue) meta.insert(0, dueLabel(chore, now) ?? 'Anytime');
 
@@ -441,6 +457,60 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
+/// Shown instead of your chores while you're on time off.
+class _AwayCard extends ConsumerWidget {
+  const _AwayCard({required this.back, required this.now, super.key});
+
+  final DateTime back;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final me = ref.watch(currentUserProvider).value;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Radii.hero),
+      ),
+      padding: const EdgeInsets.fromLTRB(Space.xl, 28, Space.xl, Space.xl),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: c.accentSoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.beach_access_rounded, size: 32, color: c.accent),
+          ),
+          const SizedBox(height: Space.m),
+          Text(
+            "You're on time off",
+            style: HouseText.title.copyWith(color: c.ink),
+          ),
+          const SizedBox(height: Space.s),
+          Text(
+            '${backLabel(back, now)}. Your chores are open to the house '
+            'and your reminders are paused.',
+            textAlign: TextAlign.center,
+            style: HouseText.subhead.copyWith(color: c.inkSecondary),
+          ),
+          const SizedBox(height: Space.l),
+          PillButton(
+            label: "I'm back",
+            style: PillStyle.tinted,
+            onPressed: me == null
+                ? null
+                : () => setTimeOff(context, ref, me, null),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ClearCard extends StatelessWidget {
   const _ClearCard({
     required this.view,
@@ -505,12 +575,14 @@ class _ClearCard extends StatelessWidget {
 class _ChoreRow extends StatelessWidget {
   const _ChoreRow({
     required this.chore,
+    this.cover,
     required this.now,
     required this.onToggle,
     required this.onTap,
   });
 
   final Chore chore;
+  final String? cover;
   final DateTime now;
   final VoidCallback onToggle;
   final VoidCallback onTap;
@@ -584,7 +656,7 @@ class _ChoreRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      choreMeta(chore, now),
+                      [choreMeta(chore, now), ?cover].join(' · '),
                       style: HouseText.footnote.copyWith(
                         color: overdue ? c.danger : c.inkSecondary,
                       ),

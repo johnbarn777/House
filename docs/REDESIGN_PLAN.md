@@ -1,7 +1,7 @@
 # House redesign: build plan
 
 Design: [House redesign canvas](https://claude.ai/artifact/3fDMQqFgdFfWTDh22WPefU) (4 screens; screen 3 is an interactive prototype).
-Status: Phases 1–6 are built on `redesign/today-house`. Each phase below says where it stands.
+Status: Phases 1–7 are built on `redesign/today-house`. Each phase below says where it stands.
 
 ## What changes
 
@@ -132,7 +132,7 @@ To change the mark: edit `HouseLogoPainter`, then run
 
 ### Phase 6: Notifications
 
-**Status: done on `redesign/today-house`.** Changes from the plan below:
+**Status: done, committed as `b31288e` on `redesign/today-house`.** Changes from the plan below:
 - **Buttons.** Every chore reminder has Done, Snooze 1 hour and Pass (an iOS category and matching Android actions). Each one opens the app, which goes to `/today?chore=<id>&do=<action>` and acts there. So the usual toast with Undo shows, and Firestore is only written by the app in the foreground. A chore that's already done just says so. Pass with no Passes left opens the chore instead.
 - **Wording.** `notification_quips.dart` is gone. The title is the chore's name, and the body is one plain line: "Due tomorrow by 8 PM", "Due today by 8 PM · +15 points", "Still to do today", "Due tonight · +15 points", "Overdue since yesterday". It's built in `reminder_text.dart`, with tests.
 - **Done here (moved from Phase 3):**
@@ -147,6 +147,20 @@ To change the mark: edit `HouseLogoPainter`, then run
 - Rewrite `notification_quips` in plain, short wording (e.g. "Trash goes out tonight · Due by 8 PM").
 
 ### Phase 7: Rewards
+
+**Status: done on `redesign/today-house`, both 7a and 7b.** Changes from the plan below:
+- **Rewards sheet** (`lib/features/rewards/`): your balance and lifetime points, then Pass (150) and Skip (500), each showing how many you have. Buying takes two taps, App Store style: tap the price, it turns into Buy, tap again. You can't tap a price you can't afford. It opens from the points pill, the "All done" card and House → Rewards. The Quartermaster dialog is deleted.
+- **Snooze Token is gone from the store.** Snoozing is free since Phase 2, so buying one did nothing. Any tokens already in people's inventories are left alone.
+- **Time off** (`lib/features/time_off/`): `awayUntil` on the user profile holds the day you're back.
+  - Starting it: House → You → Time off, with Just today, Through the weekend (Thursday to Sunday only), A week, or Pick a date. Every change gets an Undo toast.
+  - While you're away: Today shows a time-off card with "I'm back", your reminders for chores due before your return are skipped, and House shows "Time off · Back Monday" on your row.
+  - Your chores open up: a chore whose assignees are all away counts as everyone's, so it shows on housemates' Today labeled "Covering for Leo".
+- **No rules change was needed.** Users can already update their own profile.
+- **Known limits:**
+  - Other people's time off is read with the house members list, so it updates when that reloads, not live.
+  - Separately, the existing `users` rule lets anyone write any field on their own profile, points included. That's worth tightening in Phase 8.
+- The demo puts Leo on time off until Sunday, so Ava sees his overdue "Mop the kitchen".
+
 - 7a. `RewardsSheet`: balance, then Pass and Skip with buy/use buttons. Replaces `quartermaster_store_dialog`.
 - 7b (optional, new feature). **Time off**: `awayUntil` on the user profile. While you're away, your chores show for everyone, your reminders stop, and Today shows the time-off card. Needs a rules change and a new repository method.
 

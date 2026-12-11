@@ -74,6 +74,16 @@ class UsersRepository {
     return 'Housemate';
   }
 
+  /// Starts time off until [until] (the day you're back), or ends it when
+  /// [until] is null.
+  Future<void> setAwayUntil(String userId, DateTime? until) {
+    return _firestore.collection('users').doc(userId).update({
+      'awayUntil': until == null
+          ? FieldValue.delete()
+          : Timestamp.fromDate(until),
+    });
+  }
+
   Future<void> updateScheduleDescription(
     String userId,
     String description,

@@ -159,6 +159,8 @@ Future<void> seedDemoHouse(FakeFirebaseFirestore db, DateTime now) async {
   await user(_sam, 'Sam', 410);
   await user(_priya, 'Priya', 285);
   await user(_leo, 'Leo', 120);
+  // Leo is on time off, so his chores are open to the house.
+  await db.collection('users').doc(_leo).update({'awayUntil': ts(day(3))});
 
   await db.collection('houses').doc(_houseId).set({
     'houseName': 'The Lighthouse',

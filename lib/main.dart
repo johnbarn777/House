@@ -18,6 +18,7 @@ import 'features/fridge/screens/add_edit_fridge_item_screen.dart';
 import 'features/fridge/models/fridge_item.dart';
 import 'features/chores/models/chore.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'core/providers/user_provider.dart';
 import 'core/services/house_memory.dart';
 import 'core/utils/reminder_text.dart';
 import 'features/today/today_screen.dart';
@@ -210,11 +211,7 @@ class _MyAppState extends ConsumerState<MyApp> {
     final notificationService = ref.read(notificationServiceProvider);
     await notificationService.initialize();
 
-    final user = ref.read(authStateProvider).value;
-    final chores = ref.read(choresProvider).value;
-    if (user != null && chores != null) {
-      await notificationService.syncChoreReminders(chores, user.uid);
-    }
+    _syncReminders();
 
     // Today opens the chore, or does what the button said (Done, Snooze,
     // Pass) so the usual toast with Undo shows. `t` makes each tap new.
@@ -233,6 +230,20 @@ class _MyAppState extends ConsumerState<MyApp> {
             ).toString(),
           );
     });
+  }
+
+  /// Makes reminders match your chores, skipping any while you're away.
+  void _syncReminders() {
+    final user = ref.read(authStateProvider).value;
+    final chores = ref.read(choresProvider).value;
+    if (user == null || chores == null) return;
+    ref
+        .read(notificationServiceProvider)
+        .syncChoreReminders(
+          chores,
+          user.uid,
+          awayUntil: ref.read(currentUserProvider).value?.awayUntil,
+        );
   }
 
   Future<void> _onSignedIn(User user) async {
@@ -275,15 +286,14 @@ class _MyAppState extends ConsumerState<MyApp> {
       }
     });
 
-    ref.listen<AsyncValue<List<Chore>>>(choresProvider, (_, next) {
-      final user = ref.read(authStateProvider).value;
-      final chores = next.value;
-      if (user != null && chores != null) {
-        ref
-            .read(notificationServiceProvider)
-            .syncChoreReminders(chores, user.uid);
-      }
-    });
+    ref.listen<AsyncValue<List<Chore>>>(
+      choresProvider,
+      (_, _) => _syncReminders(),
+    );
+    ref.listen<DateTime?>(
+      currentUserProvider.select((u) => u.value?.awayUntil),
+      (_, _) => _syncReminders(),
+    );
 
     return MaterialApp.router(
       title: 'House',

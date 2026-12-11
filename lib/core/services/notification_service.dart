@@ -17,11 +17,13 @@ final notificationServiceProvider = Provider<NotificationService>((ref) {
 const int maxChoresWithReminders = 12;
 
 /// Picks which chores should have reminders on this device: open chores with
-/// a due date that are assigned to [userId], soonest first.
+/// a due date that are assigned to [userId], soonest first. Chores due
+/// before [awayUntil] (time off) get none.
 List<Chore> choresNeedingReminders(
   List<Chore> chores,
   String userId, {
   DateTime? now,
+  DateTime? awayUntil,
 }) {
   final cutoff = (now ?? DateTime.now()).subtract(const Duration(days: 2));
   final mine =
@@ -31,6 +33,7 @@ List<Chore> choresNeedingReminders(
                 !c.isCompleted &&
                 c.dueDate != null &&
                 c.dueDate!.isAfter(cutoff) &&
+                (awayUntil == null || !c.dueDate!.isBefore(awayUntil)) &&
                 c.assignedToIds.contains(userId),
           )
           .toList()
@@ -154,9 +157,17 @@ class NotificationService {
   }
 
   /// Makes pending reminders match the current chore list for [userId].
-  Future<void> syncChoreReminders(List<Chore> chores, String userId) async {
+  Future<void> syncChoreReminders(
+    List<Chore> chores,
+    String userId, {
+    DateTime? awayUntil,
+  }) async {
     if (!_isInitialized) return;
-    final planned = choresNeedingReminders(chores, userId);
+    final planned = choresNeedingReminders(
+      chores,
+      userId,
+      awayUntil: awayUntil,
+    );
     final signature = planned
         .map((c) => '${c.id}|${c.title}|${c.dueDate!.toIso8601String()}')
         .join(';');

@@ -22,7 +22,9 @@ import '../../../core/widgets/undo_toast.dart';
 import '../../chores/providers/chores_provider.dart';
 import '../../fridge/models/fridge_item.dart';
 import '../../fridge/providers/fridge_provider.dart';
-import '../../gamification/widgets/quartermaster_store_dialog.dart';
+import '../../rewards/rewards_sheet.dart';
+import '../../time_off/time_off_model.dart';
+import '../../time_off/time_off_sheet.dart';
 import '../invite.dart';
 import '../../house_notes/models/house_note.dart';
 import '../../house_notes/providers/house_notes_provider.dart';
@@ -565,15 +567,21 @@ class _PersonRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final points = profile?.doubloons ?? 0;
+    // Your own row follows your live profile, so time off shows at once.
+    final me = ref.watch(currentUserProvider).value;
+    final person = me != null && me.id == id ? me : profile;
+    final points = person?.doubloons ?? 0;
     final next = week.next;
-    final summary = personSummary(week);
+    final now = DateTime.now();
+    final summary = person != null && person.isAwayAt(now)
+        ? 'Time off · ${backLabel(person.awayUntil!, now)}'
+        : personSummary(week);
     return Semantics(
       button: next != null,
       label: '$name. $summary. $points points',
       excludeSemantics: true,
       child: ListRow(
-        leading: HouseAvatar(id: id, name: name, photoUrl: profile?.photoURL),
+        leading: HouseAvatar(id: id, name: name, photoUrl: person?.photoURL),
         title: name,
         titleStyle: HouseText.headline,
         subtitle: summary,
@@ -701,7 +709,8 @@ class _You extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final points = ref.watch(currentUserProvider).value?.doubloons;
+    final me = ref.watch(currentUserProvider).value;
+    final points = me?.doubloons;
     Icon icon(IconData data) => Icon(data, color: c.accent);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -717,10 +726,16 @@ class _You extends ConsumerWidget {
                   ? 'Spend your points'
                   : 'You have $points points to spend',
               showChevron: true,
-              onTap: () => showDialog(
-                context: context,
-                builder: (_) => const QuartermasterStoreDialog(),
-              ),
+              onTap: () => showRewardsSheet(context),
+            ),
+            ListRow(
+              leading: icon(Icons.beach_access_outlined),
+              title: 'Time off',
+              subtitle: me != null && me.isAwayAt(DateTime.now())
+                  ? backLabel(me.awayUntil!, DateTime.now())
+                  : 'Hand your chores to the house',
+              showChevron: true,
+              onTap: () => showTimeOffSheet(context),
             ),
             if (Theme.of(context).platform == TargetPlatform.iOS)
               ListRow(

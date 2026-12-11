@@ -45,7 +45,8 @@ void main() {
   Future<void> scrollTo(WidgetTester tester, Finder finder) async {
     final list = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(finder, 200, scrollable: list);
-    await tester.drag(list, const Offset(0, -200));
+    // Centre it, so it's clear of the screen edges whatever the page length.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
     await tester.pumpAndSettle();
   }
 

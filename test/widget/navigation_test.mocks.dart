@@ -584,10 +584,15 @@ class MockNotificationService extends _i1.Mock
   @override
   _i6.Future<void> syncChoreReminders(
     List<_i11.Chore>? chores,
-    String? userId,
-  ) =>
+    String? userId, {
+    DateTime? awayUntil,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#syncChoreReminders, [chores, userId]),
+            Invocation.method(
+              #syncChoreReminders,
+              [chores, userId],
+              {#awayUntil: awayUntil},
+            ),
             returnValue: _i6.Future<void>.value(),
             returnValueForMissingStub: _i6.Future<void>.value(),
           )
@@ -641,6 +646,15 @@ class MockUsersRepository extends _i1.Mock implements _i12.UsersRepository {
   _i6.Future<void> ensureUserProfile(_i3.User? user) =>
       (super.noSuchMethod(
             Invocation.method(#ensureUserProfile, [user]),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
+          )
+          as _i6.Future<void>);
+
+  @override
+  _i6.Future<void> setAwayUntil(String? userId, DateTime? until) =>
+      (super.noSuchMethod(
+            Invocation.method(#setAwayUntil, [userId, until]),
             returnValue: _i6.Future<void>.value(),
             returnValueForMissingStub: _i6.Future<void>.value(),
           )

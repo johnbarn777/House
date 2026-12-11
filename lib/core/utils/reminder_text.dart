@@ -1,4 +1,7 @@
 import '../../features/chores/models/chore.dart';
+import '../../features/today/today_model.dart' show clockTime;
+
+export '../../features/today/today_model.dart' show clockTime;
 
 /// When a chore's reminders go off, relative to the day it's due.
 enum NotificationStage { dayBefore, morning, noon, evening, dayAfter }
@@ -26,15 +29,6 @@ class ReminderTap {
 
   final String choreId;
   final ReminderAction action;
-}
-
-/// "8 PM", "8:30 AM".
-String clockTime(DateTime t) {
-  final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  final minutes = t.minute == 0
-      ? ''
-      : ':${t.minute.toString().padLeft(2, '0')}';
-  return '$hour$minutes ${t.hour < 12 ? 'AM' : 'PM'}';
 }
 
 /// The line under the chore's name in a reminder: when it's due, and what
